@@ -1,5 +1,5 @@
 // Celengan Kekayaan - service worker (offline)
-const V = 'celengan-v46';
+const V = 'celengan-v49';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +15,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  const u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
   // halaman: ambil versi terbaru dulu; hanya simpan jika berhasil (bukan 404/500),
   // dan jatuh ke salinan tersimpan saat offline atau server mengembalikan error
   if (r.mode === 'navigate') {
