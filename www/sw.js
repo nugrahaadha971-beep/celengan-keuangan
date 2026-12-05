@@ -1,5 +1,5 @@
 // Celengan Kekayaan - service worker (offline)
-const V = 'celengan-v51';
+const V = 'celengan-v52';
 const ASSETS = ['./', './index.html', './ai-client.js', './ai-client.js?v=51', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

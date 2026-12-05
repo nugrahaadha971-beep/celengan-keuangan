@@ -398,14 +398,60 @@ select.enh { display: none; }
 .gh-meta { display: inline-flex; align-items: center; gap: 8px; flex: none; margin-left: 8px; }
 .gh-sub { font-size: 12px; font-weight: 600; color: var(--mut); white-space: nowrap; }
 .gh-cnt { font-size: 12px; font-weight: 700; color: var(--mut); min-width: 16px; text-align: right; }
-.cat-sum {
-  padding: 12px 14px; margin-bottom: 12px; border-radius: 14px;
-  background: var(--soft); border: 1px solid color-mix(in srgb, var(--bd) 85%, transparent);
+.bf-card {
+  padding: 13px 14px; margin-bottom: 12px; border-radius: 14px;
+  background: var(--soft); border: 1px solid var(--bd);
 }
-.cat-sum-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.cat-sum-lbl { font-size: 11.5px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; }
-.cat-sum-tot { font-size: 17px; font-weight: 800; color: var(--tx); letter-spacing: -.02em; }
-.cat-sum-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; font-size: 12px; color: var(--mut); }
+.bf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bf-cell { min-width: 0; }
+.bf-lbl { font-size: 11.5px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; }
+.bf-val { display: block; font-size: 16px; font-weight: 800; color: var(--tx); letter-spacing: -.02em; margin-top: 2px; }
+.bf-sub { font-size: 11.5px; color: var(--mut); margin-top: 1px; }
+.bf-prog { margin-top: 10px; }
+.bf-prog-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--mut); }
+.bf-status {
+  margin-top: 10px; padding: 9px 11px; border-radius: 11px;
+  border: 1px solid var(--bd); background: color-mix(in srgb, var(--bd) 22%, transparent);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.bf-status.surplus { border-color: color-mix(in srgb, var(--ok) 45%, var(--bd)); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.bf-status.balanced { border-color: color-mix(in srgb, var(--ok) 35%, var(--bd)); background: color-mix(in srgb, var(--ok) 6%, transparent); }
+.bf-status.over_allocated { border-color: color-mix(in srgb, var(--bad) 50%, var(--bd)); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.bf-st-lbl { font-size: 12px; font-weight: 700; color: var(--tx); }
+.bf-st-sub { width: 100%; font-size: 11.5px; color: var(--mut); margin-top: -2px; }
+.bf-sweep {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bd);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.bf-sweep-info { font-size: 12px; color: var(--mut); flex: 1; min-width: 160px; }
+
+/* Modul Perencanaan Terpadu */
+.pl-sum {
+  padding: 12px 14px; margin-bottom: 12px; border-radius: 14px;
+  background: var(--soft); border: 1px solid var(--bd);
+}
+.pl-sum-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pl-sum-lbl { font-size: 11px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; }
+.pl-sum-val { display: block; font-size: 16px; font-weight: 800; color: var(--tx); margin-top: 2px; }
+.pl-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.pl-pill {
+  border: 1px solid var(--bd); background: var(--soft); color: var(--mut);
+  border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.pl-pill.on {
+  background: var(--pri); color: #fff; border-color: var(--pri);
+}
+.pl-badge {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; border: 1px solid var(--bd); background: var(--soft); color: var(--mut);
+}
+.pl-badge.wish { color: #f59e0b; border-color: color-mix(in srgb, #f59e0b 40%, var(--bd)); background: color-mix(in srgb, #f59e0b 10%, transparent); }
+.pl-badge.targ { color: var(--pri); border-color: color-mix(in srgb, var(--pri) 40%, var(--bd)); background: color-mix(in srgb, var(--pri) 10%, transparent); }
+.pl-badge.done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--bd)); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.pl-badge.late { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--bd)); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.pl-badge.soon { color: #f59e0b; border-color: color-mix(in srgb, #f59e0b 45%, var(--bd)); background: color-mix(in srgb, #f59e0b 12%, transparent); }
+.pl-badge.auto { color: var(--pri); border-color: color-mix(in srgb, var(--pri) 35%, var(--bd)); }
+.pl-act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-top: 8px; }
 
 .mg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .mt {
@@ -953,7 +999,9 @@ function NC(o) {
     id: 'k' + (i + 1), name: c[0], icon: c[1], type: c[2] || 'limit', budget: 0, kind: 'expense'
   }));
   const kouta = o.categories.find(c => c.name === 'Kuota/Pulsa');
-  o.recurring.forEach(r => { r.categoryId = kouta ? kouta.id : (o.categories[0] && o.categories[0].id) || ''; });
+  const defCat = kouta ? kouta.id : (o.categories[0] && o.categories[0].id) || '';
+  (o.schedules || []).forEach(r => { if (!r.categoryId) r.categoryId = defCat; });
+  (o.recurring || []).forEach(r => { if (!r.categoryId) r.categoryId = defCat; });
   fixCats(o.categories, true);
   o.categories.push(...incMk());
   return o;
@@ -968,9 +1016,16 @@ const INIT = () => NC({
     { id: 'w4', name: 'Rekening Operasional', balance: 0, icon: '🌙', type: 'Operasional' },
     { id: 'w5', name: 'Tabungan', balance: 0, icon: '🏛️', type: 'Tabungan' }
   ],
-  categories: [], receivables: [], goals: [], autos: [], tpls: [], pockets: [],
-  recurring: [{ id: 'r1', title: 'Contoh Tagihan', amount: 100000, dueDate: 5, walletId: 'w2', categoryId: '', paidMonth: null }],
-  wishlist: [{ id: 's1', title: 'Contoh Wishlist', cost: 500000, prio: 'Ingin' }],
+  categories: [], receivables: [], goals: [], autos: [], recurring: [], wishlist: [], tpls: [], pockets: [],
+  schedules: [{
+    id: 'r1', title: 'Contoh Tagihan', amount: 100000, type: 'expense',
+    categoryId: '', walletId: 'w2', freq: 'monthly',
+    nextDate: `${ymOf()}-05`, dueDay: 5, autoPost: false, active: true, icon: '🧾'
+  }],
+  targets: [{
+    id: 's1', title: 'Contoh Wishlist', targetAmount: 500000, savedAmount: 0,
+    walletId: 'w5', deadline: '', stage: 'wishlist', note: 'Prioritas: Ingin', createdAt: today()
+  }],
   transactions: []
 });
 
@@ -1002,8 +1057,18 @@ function normalizeAiConfig(rawCfg) {
 function norm(o) {
   const d = INIT();
   if (!o || typeof o !== 'object') return d;
+  const hasNewTargets = Array.isArray(o.targets);
+  const hasNewSchedules = Array.isArray(o.schedules);
   ['wallets', 'categories', 'receivables', 'recurring', 'wishlist', 'transactions', 'goals', 'autos', 'tpls', 'pockets']
-    .forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; });
+    .forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
+  o.targets = hasNewTargets ? o.targets : [];
+  o.schedules = hasNewSchedules ? o.schedules : [];
+  if (!hasNewTargets && !o.goals.length && !o.wishlist.length && !o.config?.demoCleared) {
+    o.targets = [];
+  }
+  if (!hasNewSchedules && !o.recurring.length && !o.autos.length && !o.config?.demoCleared) {
+    o.schedules = [];
+  }
   o.config = Object.assign({}, d.config, o.config || {}, normalizeAiConfig(o.config));
   return o;
 }
@@ -1089,12 +1154,16 @@ function mqRender() {
 let SUB = null, YES = null, AB = [], CT = null, CE = '';
 let MF = ymOf(), Q = '', FW = '', FC = '', PW = '', HQV = '', CQ = '', MOREQ = '', FT = 'all';
 let GC = [], R3 = false, LT = '', rowsHook = null, catHook = null;
+let TARGET_FLT = 'all', SCHED_FLT = 'all';
 const OPEN = new Set();
 const CHEV = '<svg class="ic fold-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 let prevTab = null, tabAnimTimer = null;
 
-const MORE = ['recurring', 'receivables', 'wishlist', 'goals', 'autos', 'tpls', 'analytics'];
-const OP = { has: k => k === TAB };
+const normTab = v => (v === 'wishlist' || v === 'goals' || v === 'targets')
+  ? 'targets'
+  : (v === 'recurring' || v === 'autos' || v === 'schedules') ? 'schedules' : v;
+const MORE = ['targets', 'schedules', 'receivables', 'tpls', 'analytics', 'wishlist', 'goals', 'recurring', 'autos'];
+const OP = { has: k => normTab(TAB) === k };
 
 const save = () => {
   _SPC = null;
@@ -1428,7 +1497,7 @@ const BILL_TPL = [
 const billDue = (r, ym) => r.cycle === 'year' ? (+ym.slice(5, 7) === (+r.month || 1)) : true;
 const billDay = (r, ym) => { const dim = daysInYm(ym); return r.eom ? dim : Math.min(Math.max(1, +r.dueDate || 1), dim); };
 
-const dayOut = d => sum(S.transactions.filter(t => t.type === 'expense' && !t.billId && isDaily(t) && t.date.startsWith(d)), t => t.amount - lockedPart(t));
+const dayOut = d => sum(S.transactions.filter(t => t.type === 'expense' && !t.billId && !t.scheduleId && isDaily(t) && t.date.startsWith(d)), t => t.amount - lockedPart(t));
 function rollCarry(base, upd) {
   const td = today(), c = S.config, o = c.dl, mode = c.rollMode || 'month';
   const adj = (v, b) => mode === 'cap' ? Math.min(v, 3 * b) : v;
@@ -1451,13 +1520,16 @@ function safe(extra = 0) {
     S.wallets.filter(isWalletDaily),
     w => Math.max(0, mainBal(w))
   );
-  const bills = sum(S.recurring.filter(r => r.paidMonth !== cm && billDue(r, cm)), r => r.amount);
+  const bills = sum(
+    (S.schedules || []).filter(s => s.active !== false && s.type === 'expense' && String(s.nextDate || '').slice(0, 7) <= cm),
+    s => s.amount
+  );
   const spent = sum(
-    S.transactions.filter(t => t.type === 'expense' && !t.billId && isDaily(t) && t.date.startsWith(today())),
+    S.transactions.filter(t => t.type === 'expense' && !t.billId && !t.scheduleId && isDaily(t) && t.date.startsWith(today())),
     t => t.amount - lockedPart(t)
   );
   const nd = sum(
-    S.transactions.filter(t => t.type === 'expense' && !t.billId && !isDaily(t) && t.date.startsWith(today())),
+    S.transactions.filter(t => t.type === 'expense' && !t.billId && !t.scheduleId && !isDaily(t) && t.date.startsWith(today())),
     t => t.amount - lockedPart(t)
   );
   const short = sum(
@@ -1497,6 +1569,85 @@ function tempo(c, m) {
     B, sp, pace, ratio, st, d, N,
     perDay: Math.round(Math.max(0, B - sp) / (N - d + 1)),
     proj: d >= 7 ? Math.round(sp / d * N) : null
+  };
+}
+
+function calculateBudgetFunding({ wallets = [], categories = [], transactions = [], period, sweptAmount = 0 }) {
+  let operationalBalance = 0;
+  let lockedSavingsBalance = 0;
+  for (const w of wallets) {
+    const bal = Number(w.balance) || 0;
+    if (w.includeInBudget !== false) {
+      operationalBalance += Math.max(0, bal);
+    } else {
+      lockedSavingsBalance += bal;
+    }
+  }
+
+  const expenseCategories = categories.filter(c => (c.kind || 'expense') === 'expense');
+  const totalBudgeted = expenseCategories.reduce((s, c) => s + (Number(c.budget) || 0), 0);
+
+  const totalSpent = transactions
+    .filter(t => t.type === 'expense' && String(t.date || '').startsWith(period))
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+  const remainingBudget = Math.max(0, totalBudgeted - totalSpent - sweptAmount);
+  const unallocatedFunds = operationalBalance - remainingBudget;
+
+  let status = 'balanced';
+  if (unallocatedFunds > 0) status = 'surplus';
+  if (unallocatedFunds < 0) status = 'over_allocated';
+
+  return {
+    operationalBalance,
+    lockedSavingsBalance,
+    totalBudgeted,
+    totalSpent,
+    sweptAmount,
+    remainingBudget,
+    unallocatedFunds,
+    remainingOperationalCash: operationalBalance,
+    status
+  };
+}
+
+function budgetFundingSnapshot(m) {
+  const wallets = S.wallets.map(w => ({
+    id: w.id,
+    includeInBudget: isWalletDaily(w),
+    balance: mainBal(w)
+  }));
+  const categories = S.categories.map(c => ({
+    ...c,
+    budget: c.type === 'tracking' ? 0 : bud(c, m)
+  }));
+  const swept = sum(
+    S.transactions.filter(t => t.type === 'transfer' && t.isBudgetSweep && String(t.date || '').startsWith(m)),
+    t => t.amount
+  );
+  return calculateBudgetFunding({ wallets, categories, transactions: S.transactions, period: m, sweptAmount: swept });
+}
+
+function sweepPlan(m, f) {
+  if (m !== ymOf() || !f || f.remainingBudget <= 0) return null;
+  const to = S.wallets.find(w => !isWalletDaily(w));
+  const from = S.wallets.filter(isWalletDaily).sort((a, b) => mainBal(b) - mainBal(a))[0];
+  const amount = Math.round(Math.min(f.remainingBudget, from ? Math.max(0, mainBal(from)) : 0));
+  return { from, to, amount };
+}
+
+function buildSweepTransferPayload({ fromWalletId, toSavingsWalletId, amount, dateStr, note = 'Sweep sisa anggaran bulanan' }) {
+  const cleanAmount = Math.max(0, Math.round(Number(amount) || 0));
+  if (!fromWalletId || !toSavingsWalletId || fromWalletId === toSavingsWalletId || cleanAmount <= 0) return null;
+  return {
+    id: uid('t'),
+    date: dateStr,
+    type: 'transfer',
+    walletId: fromWalletId,
+    toWalletId: toSavingsWalletId,
+    amount: cleanAmount,
+    title: note,
+    isBudgetSweep: true
   };
 }
 
@@ -1543,7 +1694,7 @@ function migCat() {
   const fix = a => a.forEach(x => {
     if (x.categoryId && rm[x.categoryId]) x.categoryId = rm[x.categoryId];
   });
-  fix(S.transactions); fix(S.recurring); fix(S.autos); fix(S.tpls);
+  fix(S.transactions); fix(S.recurring); fix(S.autos); fix(S.schedules || []); fix(S.tpls);
   const keepIncome = S.categories.filter(c => c.kind === 'income');
   S.categories = nc;
   if (keepIncome.length && !S.categories.some(c => c.kind === 'income')) {
@@ -1566,7 +1717,7 @@ function dropBdg() {
   const to = fallbackCat();
   if (dead.length) {
     const fx = a => a.forEach(x => { if (dead.includes(x.categoryId)) x.categoryId = to; });
-    fx(S.transactions); fx(S.recurring); fx(S.autos); fx(S.tpls);
+    fx(S.transactions); fx(S.recurring); fx(S.autos); fx(S.schedules || []); fx(S.tpls);
   }
   S.categories = S.categories.filter(c => !B(c.name));
   const dw = S.wallets.filter(w => B(w.name)).map(w => w.id);
@@ -1574,12 +1725,14 @@ function dropBdg() {
     S.wallets = S.wallets.filter(w => !B(w.name));
     S.recurring = S.recurring.filter(r => !dw.includes(r.walletId));
     S.autos = S.autos.filter(a => !dw.includes(a.walletId));
+    S.schedules = (S.schedules || []).filter(s => !dw.includes(s.walletId));
     S.tpls = S.tpls.filter(t => !dw.includes(t.walletId));
     S.pockets = S.pockets.filter(p => !dw.includes(p.walletId));
     if (dw.includes(FW)) FW = '';
   }
   S.goals = S.goals.filter(g => !B(g.title));
   S.wishlist = S.wishlist.filter(w => !B(w.title));
+  S.targets = (S.targets || []).filter(t => !B(t.title));
   S.config.bdg = 1;
   save();
 }
@@ -1589,49 +1742,198 @@ function migInc() {
   S.categories.push(...incMk());
   const g = incId('Gaji');
   S.autos.forEach(a => { if (a.type === 'income') a.categoryId = g; });
+  (S.schedules || []).forEach(s => { if (s.type === 'income' && !s.categoryId) s.categoryId = g; });
   save();
 }
 
-function runAuto() {
-  const cm = ymOf();
-  let n = 0;
-  S.autos.forEach(a => {
-    let m = a.last;
-    if (!m) return;
-    for (let i = 0; i < 1200 && m < cm; i++) {
-      const next = shiftYm(m, 1);
-      const dim = daysInYm(next);
-      const day = Math.min(a.day, dim);
-      const dt = `${next}-${p2(day)}`;
-      if (dt > today()) break;
-      const created = addTx({
-        id: uid('t'), date: dt + 'T08:00', type: a.type, title: a.title,
-        amount: a.amount, walletId: a.walletId, categoryId: a.categoryId || '', auto: 1
+function advanceScheduleDate(ymd, freq, opts = {}) {
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? ymd : today();
+  if (freq === 'daily') return addDaysLocal(base, 1);
+  if (freq === 'weekly') return addDaysLocal(base, 7);
+  if (freq === 'yearly') {
+    const ny = Number(base.slice(0, 4)) + 1;
+    const m = Number(base.slice(5, 7));
+    const nym = `${ny}-${p2(m)}`;
+    const dim = daysInYm(nym);
+    const day = opts.eom ? dim : Math.min(Number(opts.dueDay) || Number(base.slice(8, 10)) || 1, dim);
+    return `${nym}-${p2(day)}`;
+  }
+  const nym = shiftYm(base.slice(0, 7), 1);
+  const dim = daysInYm(nym);
+  const day = opts.eom ? dim : Math.min(Number(opts.dueDay) || Number(base.slice(8, 10)) || 1, dim);
+  return `${nym}-${p2(day)}`;
+}
+
+function migPlan() {
+  if (!Array.isArray(S.targets)) S.targets = [];
+  if (!Array.isArray(S.schedules)) S.schedules = [];
+  let changed = false;
+  const cm = ymOf(), td = today(), curY = Number(cm.slice(0, 4));
+
+  // 1. Migrasi Target Tabungan & Wishlist -> S.targets
+  const tIds = new Set(S.targets.map(x => x.id));
+  if (Array.isArray(S.goals) && S.goals.length) {
+    S.goals.forEach(g => {
+      if (!g || !g.id || tIds.has(g.id)) return;
+      const lp = S.pockets.find(p => p.linkedGoalId === g.id);
+      const txSv = sum(S.transactions.filter(t => t.goalId === g.id), t => t.amount);
+      const savedAmount = Math.max(0, Number(g.savedAmount) || (txSv + (lp ? lp.balance : 0)));
+      const lastTx = S.transactions.find(t => t.goalId === g.id);
+      const walletId = g.walletId || (lp && lp.walletId) || (lastTx && lastTx.walletId) || (S.wallets[0] && S.wallets[0].id) || '';
+      S.targets.push({
+        id: g.id,
+        title: String(g.title || 'Target'),
+        targetAmount: Math.max(0, Number(g.target || g.targetAmount) || 0),
+        savedAmount,
+        walletId,
+        deadline: g.due || g.deadline || '',
+        stage: 'target',
+        note: g.note || '',
+        createdAt: g.createdAt || td,
+        pocketId: lp ? lp.id : undefined,
+        legacyGoalDeducted: txSv > 0 ? txSv : undefined
       });
-      if (!created) break;
-      a.last = m = next;
+      if (lp) { lp.linkedTargetId = g.id; delete lp.linkedGoalId; }
+      tIds.add(g.id);
+    });
+    S.goals = [];
+    changed = true;
+  }
+  if (Array.isArray(S.wishlist) && S.wishlist.length) {
+    S.wishlist.forEach(w => {
+      if (!w || !w.id || tIds.has(w.id)) return;
+      const lp = S.pockets.find(p => p.linkedWishlistId === w.id);
+      S.targets.push({
+        id: w.id,
+        title: String(w.title || 'Wishlist'),
+        targetAmount: Math.max(0, Number(w.cost || w.targetAmount) || 0),
+        savedAmount: lp ? Math.max(0, lp.balance) : (Number(w.savedAmount) || 0),
+        walletId: w.walletId || (lp && lp.walletId) || (S.wallets.find(x => !isWalletDaily(x)) || S.wallets[0] || {}).id || '',
+        deadline: w.deadline || '',
+        stage: 'wishlist',
+        note: w.note || (w.prio ? 'Prioritas: ' + w.prio : ''),
+        createdAt: w.createdAt || td,
+        pocketId: lp ? lp.id : undefined
+      });
+      if (lp) { lp.linkedTargetId = w.id; delete lp.linkedWishlistId; }
+      tIds.add(w.id);
+    });
+    S.wishlist = [];
+    changed = true;
+  }
+
+  // Normalisasi entri S.targets & tautan kantong lama
+  S.pockets.forEach(p => {
+    if (p.linkedGoalId && !p.linkedTargetId) { p.linkedTargetId = p.linkedGoalId; delete p.linkedGoalId; changed = true; }
+    if (p.linkedWishlistId && !p.linkedTargetId) { p.linkedTargetId = p.linkedWishlistId; delete p.linkedWishlistId; changed = true; }
+  });
+  S.targets.forEach(t => {
+    if (!['wishlist', 'target', 'done'].includes(t.stage)) { t.stage = 'wishlist'; changed = true; }
+    if (t.savedAmount == null) { t.savedAmount = 0; changed = true; }
+    if (t.targetAmount == null) { t.targetAmount = 0; changed = true; }
+    if (!t.createdAt) { t.createdAt = td; changed = true; }
+  });
+
+  // 2. Migrasi Tagihan & Langganan + Jadwal Berulang -> S.schedules
+  const sIds = new Set(S.schedules.map(x => x.id));
+  if (Array.isArray(S.recurring) && S.recurring.length) {
+    S.recurring.forEach(r => {
+      if (!r || !r.id || sIds.has(r.id)) return;
+      const isYr = r.cycle === 'year';
+      const freq = isYr ? 'yearly' : 'monthly';
+      const mon = isYr ? Math.min(12, Math.max(1, Number(r.month) || 1)) : Number(cm.slice(5, 7));
+      const baseYm = isYr ? `${curY}-${p2(mon)}` : cm;
+      const dim = daysInYm(baseYm);
+      const dueDay = Math.min(31, Math.max(1, Number(r.dueDate) || 1));
+      let nextDate = `${baseYm}-${p2(r.eom ? dim : Math.min(dueDay, dim))}`;
+      if (r.paidMonth === cm || (isYr && r.paidMonth === baseYm)) {
+        nextDate = advanceScheduleDate(nextDate, freq, { eom: !!r.eom, dueDay });
+      }
+      S.schedules.push({
+        id: r.id,
+        title: String(r.title || 'Tagihan'),
+        amount: Math.max(0, Number(r.amount) || 0),
+        type: 'expense',
+        categoryId: r.categoryId || '',
+        walletId: r.walletId || (S.wallets[0] && S.wallets[0].id) || '',
+        freq,
+        nextDate,
+        autoPost: !!r.auto,
+        active: true,
+        icon: r.icon || (r.kind === 'sub' ? '🔁' : '🧾'),
+        pocketId: r.pocketId || undefined,
+        dueDay,
+        eom: !!r.eom
+      });
+      sIds.add(r.id);
+    });
+    S.recurring = [];
+    changed = true;
+  }
+  if (Array.isArray(S.autos) && S.autos.length) {
+    S.autos.forEach(a => {
+      if (!a || !a.id || sIds.has(a.id)) return;
+      const nextYm = a.last ? shiftYm(a.last, 1) : cm;
+      const dueDay = Math.min(31, Math.max(1, Number(a.day) || 1));
+      const day = Math.min(dueDay, daysInYm(nextYm));
+      const nextDate = `${nextYm}-${p2(day)}`;
+      S.schedules.push({
+        id: a.id,
+        title: String(a.title || 'Transaksi Rutin'),
+        amount: Math.max(0, Number(a.amount) || 0),
+        type: a.type === 'income' ? 'income' : 'expense',
+        categoryId: a.categoryId || '',
+        walletId: a.walletId || (S.wallets[0] && S.wallets[0].id) || '',
+        freq: 'monthly',
+        nextDate,
+        autoPost: true,
+        active: true,
+        icon: a.type === 'income' ? '💰' : '🔁',
+        dueDay
+      });
+      sIds.add(a.id);
+    });
+    S.autos = [];
+    changed = true;
+  }
+
+  S.schedules.forEach(s => {
+    if (!['daily', 'weekly', 'monthly', 'yearly'].includes(s.freq)) { s.freq = 'monthly'; changed = true; }
+    if (s.type !== 'income' && s.type !== 'expense') { s.type = 'expense'; changed = true; }
+    if (typeof s.autoPost !== 'boolean') { s.autoPost = false; changed = true; }
+    if (s.active === undefined) { s.active = true; changed = true; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s.nextDate || ''))) { s.nextDate = td; changed = true; }
+  });
+
+  if (changed) save();
+}
+
+function runSchedules() {
+  const td = today();
+  let n = 0;
+  (S.schedules || []).forEach(s => {
+    if (s.active === false || s.autoPost !== true || !s.nextDate) return;
+    if (!S.wallets.some(w => w.id === s.walletId)) return;
+    for (let i = 0; i < 366 && s.nextDate <= td; i++) {
+      const ok = addTx({
+        id: uid('t'),
+        date: s.nextDate + 'T08:00',
+        type: s.type === 'income' ? 'income' : 'expense',
+        title: s.title,
+        amount: s.amount,
+        walletId: s.walletId,
+        categoryId: s.categoryId || '',
+        pocketId: s.type === 'expense' ? s.pocketId : undefined,
+        scheduleId: s.id,
+        billId: s.id,
+        auto: 1
+      });
+      if (!ok) break;
+      s.nextDate = advanceScheduleDate(s.nextDate, s.freq, s);
       n++;
     }
   });
-  if (n) { save(); toast(n + ' transaksi otomatis dicatat'); }
-}
-
-function runBills() {
-  const cm = ymOf(), td = today();
-  let n = 0;
-  S.recurring.forEach(r => {
-    if (!r.auto || r.paidMonth === cm || !billDue(r, cm)) return;
-    const dt = `${cm}-${p2(billDay(r, cm))}`;
-    if (dt > td || (r.autoSince && dt < r.autoSince)) return;
-    if (!S.wallets.some(w => w.id === r.walletId)) return;
-    const ok = addTx({
-      id: uid('t'), date: dt + 'T08:00', type: 'expense', title: 'Tagihan: ' + r.title,
-      amount: r.amount, walletId: r.walletId, categoryId: r.categoryId || '',
-      billId: r.id, pocketId: r.pocketId, auto: 1
-    });
-    if (ok) { r.paidMonth = cm; n++; }
-  });
-  if (n) { save(); toast(n + ' tagihan dipotong otomatis'); }
+  if (n) { save(); toast(n + ' transaksi rutin dicatat otomatis ✓'); }
 }
 
 function catData(tx) {
@@ -1816,15 +2118,18 @@ function validBackup(o) {
   if (bad(o.transactions, t => typeof t.id === 'string' && /^\d{4}-\d{2}-\d{2}/.test(t.date || '') && num(t.amount) && typeof t.type === 'string')) return 'data transaksi rusak';
   if (bad(o.categories, c => typeof c.id === 'string' && typeof c.name === 'string')) return 'data kategori rusak';
   if (bad(o.pockets, k => typeof k.id === 'string' && typeof k.walletId === 'string' && num(k.balance))) return 'data kantong rusak';
-  if (!Array.isArray(o.receivables) || !Array.isArray(o.recurring) || !Array.isArray(o.goals) || !Array.isArray(o.autos) || !Array.isArray(o.tpls) || !Array.isArray(o.wishlist)) return 'struktur data tidak lengkap';
+  const hasLegacyPlan = Array.isArray(o.recurring) && Array.isArray(o.goals) && Array.isArray(o.autos) && Array.isArray(o.wishlist);
+  const hasNewPlan = Array.isArray(o.targets) && Array.isArray(o.schedules);
+  if (!Array.isArray(o.receivables) || !Array.isArray(o.tpls) || (!hasLegacyPlan && !hasNewPlan)) return 'struktur data tidak lengkap';
   const ids = a => new Set(a.map(x => x.id));
   const wids = ids(o.wallets), cids = ids(o.categories), pids = ids(o.pockets);
   if (new Set(o.wallets.map(x => x.id)).size !== o.wallets.length) return 'ID dompet duplikat';
   if (new Set(o.transactions.map(x => x.id)).size !== o.transactions.length) return 'ID transaksi duplikat';
   if (o.transactions.some(t => !wids.has(t.walletId) || (t.toWalletId && !wids.has(t.toWalletId)) || (t.categoryId && !cids.has(t.categoryId)) || (t.pocketId && !pids.has(t.pocketId)))) return 'referensi transaksi tidak valid';
   if (o.pockets.some(k => !wids.has(k.walletId))) return 'referensi dompet kantong tidak valid';
-  if (o.recurring.some(x => x.walletId && !wids.has(x.walletId)) || o.autos.some(x => x.walletId && !wids.has(x.walletId)) || o.tpls.some(x => x.walletId && !wids.has(x.walletId)) || o.receivables.some(x => x.walletId && !wids.has(x.walletId))) return 'referensi dompet pada data terkait tidak valid';
-  if (o.recurring.some(x => x.categoryId && !cids.has(x.categoryId)) || o.autos.some(x => x.categoryId && !cids.has(x.categoryId)) || o.tpls.some(x => x.categoryId && !cids.has(x.categoryId))) return 'referensi kategori tidak valid';
+  const schedList = [].concat(o.recurring || [], o.autos || [], o.schedules || []);
+  if (schedList.some(x => x.walletId && !wids.has(x.walletId)) || o.tpls.some(x => x.walletId && !wids.has(x.walletId)) || o.receivables.some(x => x.walletId && !wids.has(x.walletId))) return 'referensi dompet pada data terkait tidak valid';
+  if (schedList.some(x => x.categoryId && !cids.has(x.categoryId)) || o.tpls.some(x => x.categoryId && !cids.has(x.categoryId))) return 'referensi kategori tidak valid';
   if (o.config && o.config.ver > APPV) return 'dibuat oleh versi aplikasi yang lebih baru';
   return '';
 }
@@ -2204,9 +2509,9 @@ const FORMS = {
         ${amtF('balance', 'Saldo awal sekarang (Rp)')}
         <label class="bl-ck" style="margin-top:12px">
           <input type="checkbox" name="daily" checked>
-          <span>Hitung ke batas harian</span>
+          <span>Ikutkan dalam Dana Anggaran</span>
         </label>
-        <div class="sm" style="margin-top:2px">Jika aktif, saldo dompet ini dibagi ke jatah belanja harianmu. Dompet Tabungan biasanya dimatikan.</div>
+        <div class="sm" style="margin-top:2px">Aktif = saldo dompet ini dipakai untuk jatah harian dan anggaran. Matikan jika dompet ini khusus Dana Darurat atau Tabungan Terkunci.</div>
       </div>`, v => {
       if (!v.name.trim()) { toast('Nama wajib diisi'); return false; }
       if (S.wallets.some(w => w.name.trim().toLowerCase() === v.name.trim().toLowerCase())) { toast('Nama dompet sudah digunakan'); return false; }
@@ -2245,9 +2550,9 @@ const FORMS = {
       </div>
       <label class="bl-ck" style="margin-top:12px">
         <input type="checkbox" name="daily" ${isWalletDaily(w) ? 'checked' : ''}>
-        <span>Hitung ke batas harian</span>
+        <span>Ikutkan dalam Dana Anggaran</span>
       </label>
-      <div class="sm" style="margin-top:2px">Jika aktif, saldo dompet ini dibagi ke jatah belanja harianmu.</div>`, v => {
+      <div class="sm" style="margin-top:2px">Aktif = saldo dompet ini dipakai untuk jatah harian dan anggaran. Matikan jika dompet ini khusus Dana Darurat atau Tabungan Terkunci.</div>`, v => {
       if (!v.name.trim()) { toast('Nama wajib'); return false; }
       w.name = v.name.trim();
       w.type = v.type;
@@ -2305,10 +2610,9 @@ const FORMS = {
     if (!others.length) { toast('Minimal harus ada 1 dompet'); return; }
     const ps = S.pockets.filter(p => p.walletId === id);
     const hasLocked = ps.some(p => p.type === 'saving' || p.type === 'emergency');
-    const nR = S.recurring.filter(r => r.walletId === id).length;
-    const nA = S.autos.filter(a => a.walletId === id).length;
+    const nS = (S.schedules || []).filter(s => s.walletId === id).length;
     const nT = S.tpls.filter(t => t.walletId === id).length;
-    const gone = [nR && nR + ' tagihan', nA && nA + ' jadwal berulang', nT && nT + ' favorit'].filter(Boolean);
+    const gone = [nS && nS + ' tagihan & rutin', nT && nT + ' favorit'].filter(Boolean);
     openM('Pindahkan & Hapus ' + esc(w.name), `
       <div class="pv" style="margin-top:0">
         Saldo dompet ini: <b class="money">${fmask(w.balance)}</b>
@@ -2343,8 +2647,8 @@ const FORMS = {
           ps.forEach(p => { p.walletId = dest.id; });
         }
       }
-      S.recurring.forEach(r => { if (r.walletId === id) r.walletId = dest.id; });
-      S.autos.forEach(a => { if (a.walletId === id) a.walletId = dest.id; });
+      (S.schedules || []).forEach(s => { if (s.walletId === id) s.walletId = dest.id; });
+      (S.targets || []).forEach(t => { if (t.walletId === id) t.walletId = dest.id; });
       S.tpls.forEach(t => { if (t.walletId === id) t.walletId = dest.id; });
       S.receivables.forEach(r => { if (r.walletId === id) r.walletId = dest.id; });
       S.wallets = S.wallets.filter(x => x.id !== id);
@@ -2384,79 +2688,336 @@ const FORMS = {
       toast('Kategori ditambah ✓');
     });
   },
-  bill(editId) {
-    const r = editId ? S.recurring.find(x => x.id === editId) : null;
-    const chips = r ? '' : `<div class="sm" style="margin:2px 0 6px">Pilih cepat:</div>
+  schedule(editId) {
+    const s = editId ? S.schedules.find(x => x.id === editId) : null;
+    const chips = s ? '' : `<div class="sm" style="margin:2px 0 6px">Pilih cepat:</div>
       <div class="bt-row">${BILL_TPL.map((x, i) => `<button type="button" class="bt-chip" data-bt="${i}">${x.i} ${x.t}</button>`).join('')}</div>`;
-    const ck = (n, t) => `<label class="bl-ck"><input type="checkbox" name="${n}"> ${t}</label>`;
-    openM(r ? 'Ubah Tagihan' : 'Tambah Tagihan / Langganan', `
+    const ck = (n, t, chk) => `<label class="bl-ck"><input type="checkbox" name="${n}"${chk ? ' checked' : ''}> ${t}</label>`;
+    openM(s ? 'Ubah Jadwal & Tagihan' : 'Tambah Tagihan / Rutin', `
       ${chips}
       <div class="g2">
-        <div><label>Jenis</label><select name="kind"><option value="fixed">Biaya tetap</option><option value="sub">Langganan</option></select></div>
-        <div><label>Siklus</label><select name="cycle"><option value="month">Tiap bulan</option><option value="year">Tiap tahun</option></select></div>
+        <div><label>Jenis</label><select name="type"><option value="expense">Pengeluaran / Tagihan</option><option value="income">Pemasukan Rutin</option></select></div>
+        <div><label>Frekuensi</label><select name="freq"><option value="monthly">Bulanan</option><option value="weekly">Mingguan</option><option value="daily">Harian</option><option value="yearly">Tahunan</option></select></div>
       </div>
       <div class="g2">
         <div>${F('Nama *', 'title', 'required')}</div>
-        <div>${F('Ikon', 'icon', 'maxlength="4" placeholder="🏦"')}</div>
+        <div>${F('Ikon', 'icon', 'maxlength="4" placeholder="🧾"')}</div>
       </div>
-      ${amtF('amount', 'Jumlah (Rp) *')}
-      <div class="g2" id="blRow">
-        <div id="blDay">${F('Tanggal (1–31)', 'dueDate', 'type="number" min="1" max="31" value="1"')}</div>
-        <div id="blMon"><label>Bulan</label><select name="month">${BLN_FULL.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div>
+      ${amtF('amount', 'Nominal (Rp) *')}
+      <label>Tanggal jatuh tempo berikutnya *</label>
+      <input type="date" name="nextDate" value="${esc(s ? s.nextDate : today())}" required>
+      <div style="margin:8px 0">
+        ${ck('autoPost', 'Catat otomatis saat jatuh tempo', s ? !!s.autoPost : false)}
+        ${ck('active', 'Jadwal aktif', s ? s.active !== false : true)}
       </div>
-      ${ck('eom', 'Akhir bulan (otomatis tgl terakhir: 28/29/30/31)')}
-      ${ck('auto', 'Potong otomatis dari dompet saat jatuh tempo')}
       <label>Dompet</label><select name="walletId">${wOpt()}</select>
-      <label>Kategori</label><select name="categoryId">${cOpt()}</select>
+      <label id="catLbl">Kategori</label><select name="categoryId">${cOpt(s && s.type === 'income' ? 'income' : 'expense')}</select>
       <div id="pkRow"><label id="pkLbl">Bayar dari kantong</label><select name="pocketId"></select></div>`, v => {
-      const amt = requirePositive(v.amount, 'Jumlah');
+      const amt = requirePositive(v.amount, 'Nominal');
       if (amt == null) return false;
       if (!v.title.trim()) { toast('Nama wajib'); return false; }
-      const kind = v.kind === 'sub' ? 'sub' : 'fixed';
+      const type = v.type === 'income' ? 'income' : 'expense';
+      const freq = ['daily', 'weekly', 'monthly', 'yearly'].includes(v.freq) ? v.freq : 'monthly';
+      const nextDate = /^\d{4}-\d{2}-\d{2}$/.test(v.nextDate || '') ? v.nextDate : today();
       const o = {
-        title: v.title.trim(), icon: (v.icon || '').trim() || (kind === 'sub' ? '🔁' : '🧾'),
-        kind, cycle: v.cycle === 'year' ? 'year' : 'month', amount: amt,
-        dueDate: Math.min(31, Math.max(1, +v.dueDate || 1)),
-        month: Math.min(12, Math.max(1, +v.month || 1)),
-        eom: !!v.eom, auto: !!v.auto,
-        walletId: v.walletId, categoryId: v.categoryId,
-        pocketId: v.pocketId || undefined
+        title: v.title.trim(),
+        icon: (v.icon || '').trim() || (type === 'income' ? '💰' : (v.autoPost ? '🔁' : '🧾')),
+        type,
+        amount: amt,
+        freq,
+        nextDate,
+        autoPost: !!v.autoPost,
+        active: !!v.active,
+        walletId: v.walletId,
+        categoryId: v.categoryId || '',
+        pocketId: type === 'expense' ? (v.pocketId || undefined) : undefined,
+        dueDay: Number(nextDate.slice(8, 10)) || 1
       };
-      if (o.auto && !(r && r.auto)) o.autoSince = today();
-      if (r) Object.assign(r, o);
-      else S.recurring.push(Object.assign({ id: uid('r'), paidMonth: null }, o));
-      toast(r ? 'Tagihan diubah ✓' : (kind === 'sub' ? 'Langganan ditambah ✓' : 'Tagihan ditambah ✓'));
+      if (s) Object.assign(s, o);
+      else S.schedules.push(Object.assign({ id: uid('sc') }, o));
+      toast(s ? 'Jadwal diperbarui ✓' : 'Jadwal ditambahkan ✓');
+      if (o.autoPost && o.active && o.nextDate <= today()) {
+        setTimeout(() => { runSchedules(); render(); }, 40);
+      }
     });
-    if (r) {
-      const f = $('#mf'), el = f.elements;
-      el.kind.value = r.kind || 'fixed'; el.cycle.value = r.cycle || 'month';
-      el.title.value = r.title; el.icon.value = r.icon || '';
-      el.amount.value = r.amount; el.dueDate.value = r.dueDate || 1;
-      el.month.value = r.month || 1;
-      el.eom.checked = !!r.eom; el.auto.checked = !!r.auto;
-      if (S.wallets.some(w => w.id === r.walletId)) el.walletId.value = r.walletId;
-      if (r.categoryId) el.categoryId.value = r.categoryId;
-      syncPk(f);
-      if (r.pocketId) el.pocketId.value = r.pocketId;
+    const f = $('#mf'), el = f && f.elements;
+    if (el) {
+      if (s) {
+        el.type.value = s.type === 'income' ? 'income' : 'expense';
+        el.freq.value = s.freq || 'monthly';
+        el.title.value = s.title;
+        el.icon.value = s.icon || '';
+        el.amount.value = s.amount;
+        el.nextDate.value = s.nextDate || today();
+        if (S.wallets.some(w => w.id === s.walletId)) el.walletId.value = s.walletId;
+        syncCat(f);
+        if (s.categoryId) el.categoryId.value = s.categoryId;
+        syncPk(f);
+        if (s.pocketId) el.pocketId.value = s.pocketId;
+      } else {
+        syncCat(f);
+        syncPk(f);
+      }
     }
-    syncBill($('#mf'));
   },
-  wish() {
-    openM('Tambah Wishlist', `
-      ${F('Nama barang *', 'title', 'required')}
-      <div class="g2">
-        <div>${amtF('cost', 'Harga (Rp) *')}</div>
-        <div><label>Prioritas</label>
-          <select name="prio"><option>Ingin</option><option>Butuh</option><option>Mimpi</option></select>
-        </div>
-      </div>`, v => {
-      const cost = requirePositive(v.cost, 'Harga');
-      if (cost == null) return false;
-      if (!v.title.trim()) { toast('Nama wajib'); return false; }
-      S.wishlist.push({ id: uid('s'), title: v.title.trim(), cost, prio: v.prio });
-      toast('Wishlist ditambah ✓');
+  paySched(id) {
+    const s = S.schedules.find(x => x.id === id);
+    if (!s) return;
+    if (!S.wallets.length) { toast('Tidak ada dompet'); return; }
+    openM('Konfirmasi Bayar: ' + esc(s.title), `
+      ${amtF('amount', 'Nominal aktual (Rp) *')}
+      <label>Tanggal transaksi</label><input type="date" name="date" value="${today()}" required>
+      <label>Dompet</label><select name="walletId">${wOpt()}</select>
+      <label id="catLbl">Kategori</label><select name="categoryId">${cOpt(s.type === 'income' ? 'income' : 'expense')}</select>
+      <div id="pkRow"><label id="pkLbl">${s.type === 'income' ? 'Masukkan ke kantong' : 'Bayar dari kantong'}</label><select name="pocketId"></select></div>`, v => {
+      const amt = requirePositive(v.amount, 'Nominal');
+      if (amt == null) return false;
+      const dStr = /^\d{4}-\d{2}-\d{2}$/.test(v.date || '') ? v.date : today();
+      const timePart = nowL().slice(11, 16) || '09:00';
+      const type = s.type === 'income' ? 'income' : 'expense';
+      const ok = addTx({
+        id: uid('t'),
+        date: dStr + 'T' + timePart,
+        type,
+        title: (type === 'expense' ? 'Tagihan: ' : '') + s.title,
+        amount: amt,
+        walletId: v.walletId,
+        categoryId: v.categoryId || '',
+        pocketId: type === 'expense' ? (v.pocketId || undefined) : undefined,
+        scheduleId: s.id,
+        billId: s.id
+      });
+      if (!ok) return false;
+      s.nextDate = advanceScheduleDate(s.nextDate, s.freq, s);
+      toast(type === 'income' ? 'Pemasukan rutin dicatat ✓' : 'Tagihan dibayar ✓');
     });
+    const f = $('#mf'), el = f && f.elements;
+    if (el) {
+      el.amount.value = s.amount;
+      if (S.wallets.some(w => w.id === s.walletId)) el.walletId.value = s.walletId;
+      if (s.categoryId) el.categoryId.value = s.categoryId;
+      syncPk(f);
+      if (s.pocketId) el.pocketId.value = s.pocketId;
+    }
   },
+  bill(editId) { FORMS.schedule(editId); },
+  auto() { FORMS.schedule(); },
+  targetNew(editId) {
+    const t = editId ? S.targets.find(x => x.id === editId) : null;
+    const defWal = (S.wallets.find(w => !isWalletDaily(w)) || S.wallets[0] || {}).id || '';
+    openM(t ? 'Ubah Target / Wishlist' : 'Tambah Target / Wishlist', `
+      ${F('Nama *', 'title', 'required')}
+      <label>Tahap</label>
+      <select name="stage">
+        <option value="wishlist">Wishlist (Rencana / Pantau Harga)</option>
+        <option value="target">Target Aktif (Sedang Ditabung)</option>
+        ${t && t.stage === 'done' ? '<option value="done">Tercapai</option>' : ''}
+      </select>
+      ${amtF('targetAmount', 'Target nominal / harga (Rp) *')}
+      ${amtF('savedAmount', 'Sudah terkumpul (Rp)')}
+      <label>Dompet tabungan</label><select name="walletId">${wOpt()}</select>
+      <label>Target tanggal (opsional)</label><input type="date" name="deadline" value="${esc(t ? (t.deadline || '') : '')}">
+      ${F('Catatan (opsional)', 'note', 'placeholder="Misal: Prioritas tinggi, tunggu promo"')}`, v => {
+      const targetAmount = requirePositive(v.targetAmount, 'Target nominal');
+      if (targetAmount == null) return false;
+      if (!v.title.trim()) { toast('Nama wajib'); return false; }
+      const savedAmount = Math.max(0, ev(v.savedAmount));
+      const stage = ['wishlist', 'target', 'done'].includes(v.stage) ? v.stage : 'wishlist';
+      if (t) {
+        t.title = v.title.trim();
+        t.stage = stage;
+        t.targetAmount = targetAmount;
+        t.savedAmount = savedAmount;
+        t.walletId = v.walletId || t.walletId;
+        t.deadline = v.deadline || '';
+        t.note = (v.note || '').trim();
+        toast('Target diperbarui ✓');
+      } else {
+        S.targets.push({
+          id: uid('tg'),
+          title: v.title.trim(),
+          targetAmount,
+          savedAmount,
+          walletId: v.walletId || defWal,
+          deadline: v.deadline || '',
+          stage,
+          note: (v.note || '').trim(),
+          createdAt: today()
+        });
+        toast(stage === 'target' ? 'Target tabungan dibuat ✓' : 'Wishlist ditambah ✓');
+      }
+    });
+    const f = $('#mf'), el = f && f.elements;
+    if (el) {
+      if (t) {
+        el.title.value = t.title;
+        el.stage.value = t.stage || 'wishlist';
+        el.targetAmount.value = t.targetAmount || 0;
+        el.savedAmount.value = t.savedAmount || 0;
+        if (S.wallets.some(w => w.id === t.walletId)) el.walletId.value = t.walletId;
+        el.deadline.value = t.deadline || '';
+        el.note.value = t.note || '';
+      } else {
+        el.stage.value = TARGET_FLT === 'target' ? 'target' : 'wishlist';
+        el.savedAmount.value = 0;
+        if (defWal) el.walletId.value = defWal;
+      }
+    }
+  },
+  startTarget(id) {
+    const t = S.targets.find(x => x.id === id);
+    if (!t) return;
+    const defWal = (S.wallets.some(w => w.id === t.walletId) && t.walletId) ||
+      (S.wallets.find(w => !isWalletDaily(w)) || S.wallets[0] || {}).id || '';
+    openM('Mulai Tabung: ' + esc(t.title), `
+      <div class="sm" style="margin-bottom:8px">Pindahkan dari Wishlist menjadi Target Aktif dan pilih dompet penyimpanannya.</div>
+      ${amtF('targetAmount', 'Target nominal (Rp) *')}
+      <label>Dompet tabungan</label><select name="walletId">${wOpt()}</select>
+      <div id="pkRow"><label id="pkLbl">Hubungkan ke kantong (opsional)</label><select name="pocketId"></select></div>
+      <label>Target tanggal (opsional)</label><input type="date" name="deadline" value="${esc(t.deadline || '')}">`, v => {
+      const targetAmount = requirePositive(v.targetAmount, 'Target nominal');
+      if (targetAmount == null) return false;
+      t.targetAmount = targetAmount;
+      t.walletId = v.walletId || defWal;
+      t.deadline = v.deadline || '';
+      t.stage = 'target';
+      if (v.pocketId) {
+        const pk = S.pockets.find(p => p.id === v.pocketId);
+        if (pk) {
+          S.pockets.forEach(x => { if (x.linkedTargetId === t.id) delete x.linkedTargetId; });
+          pk.linkedTargetId = t.id;
+          t.pocketId = pk.id;
+          if (!(t.savedAmount > 0) && pk.balance > 0) t.savedAmount = pk.balance;
+        }
+      }
+      toast('Target tabungan aktif ✓');
+    });
+    const f = $('#mf'), el = f && f.elements;
+    if (el) {
+      el.targetAmount.value = t.targetAmount || 0;
+      if (defWal) el.walletId.value = defWal;
+      syncPk(f);
+      if (el.pocketId && el.pocketId.options.length) {
+        el.pocketId.options[0].textContent = '— Tidak pakai kantong —';
+        if (t.pocketId && S.pockets.some(p => p.id === t.pocketId && p.walletId === el.walletId.value)) {
+          el.pocketId.value = t.pocketId;
+        }
+      }
+    }
+  },
+  saveTarget(id) {
+    const t = S.targets.find(x => x.id === id);
+    if (!t) return;
+    if (!S.wallets.length) { toast('Tidak ada dompet'); return; }
+    const defFrom = (S.wallets.filter(isWalletDaily).sort((a, b) => mainBal(b) - mainBal(a))[0] || S.wallets[0]).id;
+    const targetWal = S.wallets.find(w => w.id === t.walletId) || S.wallets[0];
+    const linkedPk = t.pocketId ? S.pockets.find(p => p.id === t.pocketId) : S.pockets.find(p => p.linkedTargetId === t.id);
+    const destOpts = [
+      ...(linkedPk ? [`<option value="pocket:${linkedPk.id}">👝 ${esc(linkedPk.icon)} ${esc(linkedPk.name)} (${esc((S.wallets.find(w => w.id === linkedPk.walletId) || {}).name || 'Dompet')})</option>`] : []),
+      ...(targetWal ? [`<option value="wallet:${targetWal.id}">🏦 ${esc(targetWal.name)} (Dompet target)</option>`] : []),
+      ...S.pockets.filter(p => !linkedPk || p.id !== linkedPk.id).map(p => {
+        const pw = S.wallets.find(w => w.id === p.walletId);
+        return `<option value="pocket:${p.id}">👝 ${esc(p.icon)} ${esc(p.name)} (${pw ? esc(pw.name) : ''})</option>`;
+      }),
+      ...S.wallets.filter(w => !targetWal || w.id !== targetWal.id).map(w => `<option value="wallet:${w.id}">💳 ${esc(w.name)}</option>`)
+    ].join('');
+    const rem = Math.max(0, (t.targetAmount || 0) - (t.savedAmount || 0));
+    openM('Nabung: ' + esc(t.title), `
+      <div class="sm" style="margin-bottom:8px">Terkumpul <b class="money">${fmtT(t.savedAmount || 0)}</b> dari <b class="money">${fmtT(t.targetAmount || 0)}</b>${rem > 0 ? ` · kurang <b class="money">${fmtT(rem)}</b>` : ' · Target tercapai!'}</div>
+      <label>Dari dompet sumber</label><select name="fromWalletId">${wOpt()}</select>
+      <label>Tujuan simpanan</label><select name="dest">${destOpts}</select>
+      ${amtF('amount', 'Nominal setoran (Rp) *')}`, v => {
+      const amt = requirePositive(v.amount, 'Nominal');
+      if (amt == null) return false;
+      const wFrom = S.wallets.find(w => w.id === v.fromWalletId);
+      if (!wFrom) { toast('Dompet sumber tidak ditemukan'); return false; }
+      const dest = String(v.dest || '');
+      if (dest.startsWith('pocket:')) {
+        const pk = S.pockets.find(p => p.id === dest.slice(7));
+        if (!pk) { toast('Kantong tujuan tidak ditemukan'); return false; }
+        if (pk.walletId === wFrom.id) {
+          if (mainBal(wFrom) < amt) { toast('Saldo bisa dibelanjakan tidak cukup'); return false; }
+          pk.balance += amt;
+        } else {
+          const ok = addTx({
+            id: uid('t'), date: nowL(), type: 'transfer',
+            title: 'Nabung: ' + t.title, amount: amt,
+            walletId: wFrom.id, toWalletId: pk.walletId,
+            targetId: t.id, targetPocketId: pk.id
+          });
+          if (!ok) return false;
+          pk.balance += amt;
+        }
+        t.walletId = pk.walletId;
+        t.pocketId = pk.id;
+        S.pockets.forEach(x => { if (x !== pk && x.linkedTargetId === t.id) delete x.linkedTargetId; });
+        pk.linkedTargetId = t.id;
+      } else {
+        const toWid = dest.startsWith('wallet:') ? dest.slice(7) : (t.walletId || wFrom.id);
+        if (toWid !== wFrom.id) {
+          const ok = addTx({
+            id: uid('t'), date: nowL(), type: 'transfer',
+            title: 'Nabung: ' + t.title, amount: amt,
+            walletId: wFrom.id, toWalletId: toWid, targetId: t.id
+          });
+          if (!ok) return false;
+        } else if (wFrom.balance < amt) {
+          toast('Saldo dompet tidak cukup');
+          return false;
+        }
+        t.walletId = toWid;
+      }
+      t.savedAmount = (Number(t.savedAmount) || 0) + amt;
+      if (t.stage === 'wishlist') t.stage = 'target';
+      toast('Tabungan target bertambah ✓');
+    });
+    const f = $('#mf'), el = f && f.elements;
+    if (el) {
+      el.fromWalletId.value = defFrom;
+      if (rem > 0) el.amount.value = rem;
+    }
+  },
+  realizeTarget(id) {
+    const t = S.targets.find(x => x.id === id);
+    if (!t) return;
+    const defWal = (S.wallets.some(w => w.id === t.walletId) && t.walletId) || (S.wallets[0] && S.wallets[0].id) || '';
+    const defCat = (S.categories.find(c => (c.kind || 'expense') === 'expense' && /belanja|lain/i.test(c.name)) || S.categories.find(c => (c.kind || 'expense') === 'expense') || {}).id || '';
+    const linkedPk = t.pocketId ? S.pockets.find(p => p.id === t.pocketId) : S.pockets.find(p => p.linkedTargetId === t.id);
+    openM('Realisasikan: ' + esc(t.title), `
+      <div class="sm" style="margin-bottom:8px">Catat transaksi pengeluaran aktual untuk menyelesaikan target ini.${t.legacyGoalDeducted ? ` (Catatan: ${fmtT(t.legacyGoalDeducted)} pernah dipotong di setoran target versi lama.)` : ''}</div>
+      ${amtF('amount', 'Nominal pengeluaran aktual (Rp) *')}
+      <label>Bayar dari dompet</label><select name="walletId">${wOpt()}</select>
+      <label>Kategori</label><select name="categoryId">${cOpt('expense')}</select>
+      <div id="pkRow"><label id="pkLbl">Ambil dari kantong</label><select name="pocketId"></select></div>`, v => {
+      const amt = requirePositive(v.amount, 'Nominal');
+      if (amt == null) return false;
+      const ok = addTx({
+        id: uid('t'), date: nowL(), type: 'expense',
+        title: 'Realisasi: ' + t.title, amount: amt,
+        walletId: v.walletId, categoryId: v.categoryId || '',
+        pocketId: v.pocketId || undefined, targetId: t.id,
+        notes: 'Realisasi target'
+      });
+      if (!ok) return false;
+      t.stage = 'done';
+      t.completedAt = today();
+      S.pockets.forEach(p => { if (p.linkedTargetId === t.id) delete p.linkedTargetId; });
+      toast('Selamat! Target tercapai dan dicatat ✓');
+    });
+    const f = $('#mf'), el = f && f.elements;
+    if (el) {
+      el.amount.value = t.targetAmount || t.savedAmount || 0;
+      if (defWal) el.walletId.value = defWal;
+      if (defCat) el.categoryId.value = defCat;
+      syncPk(f);
+      if (linkedPk && el.pocketId && S.pockets.some(p => p.id === linkedPk.id && p.walletId === el.walletId.value)) {
+        el.pocketId.value = linkedPk.id;
+      }
+    }
+  },
+  wish(editId) { FORMS.targetNew(editId); },
+  goal(editId) { FORMS.targetNew(editId); },
+  dep(id) { FORMS.saveTarget(id); },
   ecat(id) {
     const c = S.categories.find(x => x.id === id);
     if (!c) return;
@@ -2495,60 +3056,6 @@ const FORMS = {
     });
     if (!isInc) $('#mf').elements.type.value = mappedType;
   },
-  goal() {
-    openM('Target Tabungan', `
-      ${F('Nama target *', 'title', 'required')}
-      ${amtF('target', 'Target (Rp) *')}
-      <label>Target tanggal (opsional)</label><input type="date" name="due">`, v => {
-      const target = requirePositive(v.target, 'Target');
-      if (target == null) return false;
-      if (!v.title.trim()) { toast('Nama wajib'); return false; }
-      S.goals.push({ id: uid('g'), title: v.title.trim(), target, due: v.due || undefined });
-      toast('Target dibuat ✓');
-    });
-  },
-  dep(id) {
-    const g = S.goals.find(x => x.id === id);
-    if (!g) return;
-    openM('Setor: ' + esc(g.title), `
-      <label>Dari dompet</label><select name="walletId">${wOpt()}</select>
-      ${amtF('amount', 'Jumlah (Rp)')}`, v => {
-      const a = requirePositive(v.amount);
-      if (a == null) return false;
-      if (!addTx({
-        id: uid('t'), date: nowL(), type: 'goal', title: 'Setor: ' + g.title,
-        amount: a, walletId: v.walletId, goalId: g.id
-      })) return false;
-      toast('Setoran dicatat ✓');
-    });
-  },
-  auto() {
-    openM('Transaksi Berulang', `
-      ${F('Nama *', 'title', 'required')}
-      <div class="g2">
-        <div><label>Jenis</label>
-          <select name="type"><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
-        </div>
-        <div>${F('Tanggal tiap bulan', 'day', 'type="number" min="1" max="31" value="1"')}</div>
-      </div>
-      ${amtF('amount', 'Jumlah (Rp)')}
-      <label>Dompet</label><select name="walletId">${wOpt()}</select>
-      <label id="catLbl">Kategori pemasukan</label><select name="categoryId">${cOpt('income')}</select>`, v => {
-      const a = requirePositive(v.amount);
-      if (a == null) return false;
-      if (!v.title.trim()) { toast('Nama wajib'); return false; }
-      const day = Math.min(31, Math.max(1, +v.day || 1));
-      const n = new Date();
-      const prev = shiftYm(ymOf(n), -1);
-      S.autos.push({
-        id: uid('a'), title: v.title.trim(), type: v.type, amount: a,
-        walletId: v.walletId, categoryId: v.categoryId || '', day,
-        last: day < n.getDate() ? ymOf() : prev
-      });
-      toast('Dijadwalkan ✓');
-    });
-    syncCat($('#mf'));
-  },
   sv() {
     const s = safe(), rem = s.limit - s.spent;
     const pks = S.pockets.filter(p => p.type !== 'spending' && S.wallets.some(w => w.id === p.walletId));
@@ -2564,11 +3071,11 @@ const FORMS = {
     const w = S.wallets.find(x => x.id === (p ? p.walletId : wid));
     if (!w) return;
     const lk = p
-      ? (p.linkedWishlistId ? 'w:' + p.linkedWishlistId : p.linkedGoalId ? 'g:' + p.linkedGoalId : '')
+      ? (p.linkedTargetId ? 't:' + p.linkedTargetId : p.linkedWishlistId ? 't:' + p.linkedWishlistId : p.linkedGoalId ? 't:' + p.linkedGoalId : '')
       : '';
     const lo = '<option value="">— tidak dihubungkan —</option>' +
-      S.wishlist.map(x => `<option value="w:${x.id}"${lk === 'w:' + x.id ? ' selected' : ''}>🛍️ ${esc(x.title)}</option>`).join('') +
-      S.goals.map(x => `<option value="g:${x.id}"${lk === 'g:' + x.id ? ' selected' : ''}>🎯 ${esc(x.title)}</option>`).join('');
+      (S.targets || []).filter(x => x.stage !== 'done' || lk === 't:' + x.id)
+        .map(x => `<option value="t:${x.id}"${lk === 't:' + x.id ? ' selected' : ''}>${x.stage === 'wishlist' ? '🛍️' : '🎯'} ${esc(x.title)}</option>`).join('');
     openM(p ? 'Edit Kantong' : 'Kantong baru', `
       ${F('Nama *', 'name', `value="${p ? esc(p.name) : ''}" required`)}
       <div class="g2">
@@ -2582,7 +3089,7 @@ const FORMS = {
         <div>${F('Ikon', 'icon', `value="${p ? esc(p.icon) : '📁'}"`)}</div>
       </div>
       ${p ? '' : F('Alokasi awal dari bisa dibelanjakan (Rp)', 'init', 'inputmode="decimal" placeholder="0"')}
-      <label>Hubungkan ke</label><select name="link">${lo}</select>
+      <label>Hubungkan ke target / wishlist</label><select name="link">${lo}</select>
       <div class="sm" style="margin-top:6px">Kantong Tabungan & Dana darurat tidak dihitung ke batas harian.</div>`, v => {
       if (!v.name.trim()) { toast('Nama wajib'); return false; }
       const init = p ? 0 : Math.max(0, ev(v.init));
@@ -2595,16 +3102,18 @@ const FORMS = {
       q.balance += init;
       delete q.linkedWishlistId;
       delete q.linkedGoalId;
-      if (v.link.startsWith('w:')) {
-        q.linkedWishlistId = v.link.slice(2);
+      delete q.linkedTargetId;
+      if (v.link.startsWith('t:')) {
+        q.linkedTargetId = v.link.slice(2);
         S.pockets.forEach(x => {
-          if (x !== q && x.linkedWishlistId === q.linkedWishlistId) delete x.linkedWishlistId;
+          if (x !== q && x.linkedTargetId === q.linkedTargetId) delete x.linkedTargetId;
         });
-      } else if (v.link.startsWith('g:')) {
-        q.linkedGoalId = v.link.slice(2);
-        S.pockets.forEach(x => {
-          if (x !== q && x.linkedGoalId === q.linkedGoalId) delete x.linkedGoalId;
-        });
+        const tg = (S.targets || []).find(x => x.id === q.linkedTargetId);
+        if (tg) {
+          tg.pocketId = q.id;
+          tg.walletId = q.walletId;
+          if (!(tg.savedAmount > 0) && q.balance > 0) tg.savedAmount = q.balance;
+        }
       }
       if (!p) S.pockets.push(q);
       toast('Kantong disimpan ✓');
@@ -2883,38 +3392,30 @@ function totalBalanceCard() {
 function cashCard() { return totalBalanceCard(); }
 
 function wcCalc(id) {
-  const w = S.wishlist.find(x => x.id === id);
-  if (!w) return;
-  const wp = S.pockets.find(x => x.linkedWishlistId === id);
-  const sisa = Math.max(0, w.cost - (wp ? wp.balance : 0));
+  const t = (S.targets || []).find(x => x.id === id);
+  if (!t) return;
+  const wp = (t.pocketId && S.pockets.find(x => x.id === t.pocketId)) || S.pockets.find(x => x.linkedTargetId === id);
+  const sv = Math.max(Number(t.savedAmount) || 0, wp ? wp.balance : 0);
+  const sisa = Math.max(0, (Number(t.targetAmount) || 0) - sv);
   const el = k => document.getElementById(k);
   const now = new Date();
-  // bulan kalender ke-n dari bulan ini, misalnya Nov 2026 + 3 = Feb 2027
   const when = n => { const d = new Date(now.getFullYear(), now.getMonth() + n, 1); return BLN_FULL[d.getMonth()] + ' ' + d.getFullYear(); };
-  if (el('wc-sisa')) el('wc-sisa').innerHTML = fmask(sisa);
-  const t = Math.floor(Number((el('wc-t') || {}).value));
+  if (el('wc-sisa')) el('wc-sisa').innerHTML = fmtT(sisa);
+  const tm = Math.floor(Number((el('wc-t') || {}).value));
   const r1 = el('wc-r1');
   if (r1) {
-    if (!(t > 0)) r1.innerHTML = '';
-    else if (sisa === 0) r1.innerHTML = 'Dana sudah cukup, bisa dibeli sekarang.';
-    else r1.innerHTML = 'Nabung <b class="money">' + fmask(Math.ceil(sisa / t)) + '</b> per bulan, bisa beli ' + when(t) + '.';
+    if (!(tm > 0)) r1.innerHTML = '';
+    else if (sisa === 0) r1.innerHTML = 'Dana sudah cukup, bisa direalisasikan sekarang.';
+    else r1.innerHTML = 'Nabung <b class="money">' + fmtT(Math.ceil(sisa / tm)) + '</b> per bulan, tercapai ' + when(tm) + '.';
   }
   let nom = 0;
   try { nom = ev((el('wc-n') || {}).value); } catch (e) { nom = 0; }
   const r2 = el('wc-r2');
   if (r2) {
     if (!(nom > 0)) r2.innerHTML = '';
-    else if (sisa === 0) r2.innerHTML = 'Dana sudah cukup, bisa dibeli sekarang.';
-    else { const m = Math.ceil(sisa / nom); r2.innerHTML = 'Butuh <b>' + m + ' bulan</b>, bisa beli ' + when(m) + '.'; }
+    else if (sisa === 0) r2.innerHTML = 'Dana sudah cukup, bisa direalisasikan sekarang.';
+    else { const m = Math.ceil(sisa / nom); r2.innerHTML = 'Butuh <b>' + m + ' bulan</b>, tercapai ' + when(m) + '.'; }
   }
-}
-
-function wishProg(w) {
-  const p = S.pockets.find(x => x.linkedWishlistId === w.id);
-  if (!p) return '';
-  const pc = Math.min(100, Math.round(p.balance / Math.max(1, w.cost) * 100));
-  return `<div class="bar"><i style="width:${pc}%"></i></div>
-    <div class="sm money">${fmask(p.balance)} dari ${fmask(w.cost)} (${pc}%) di ${esc(p.icon)} ${esc(p.name)}</div>`;
 }
 
 function pocketsHTML(w) {
@@ -2922,11 +3423,11 @@ function pocketsHTML(w) {
   const mb = mainBal(w);
   const T = { saving: 'Tabungan · Tidak dihitung ke batas harian', emergency: 'Dana darurat · Tidak dihitung ke batas harian', spending: 'Pengeluaran' };
   const lk = p => {
-    const wi = S.wishlist.find(x => x.id === p.linkedWishlistId);
-    const g = S.goals.find(x => x.id === p.linkedGoalId);
-    return wi
-      ? `Untuk: ${esc(wi.title)} (${Math.min(100, Math.round(p.balance / Math.max(1, wi.cost) * 100))}%)`
-      : g ? `Untuk: ${esc(g.title)}` : '';
+    const tid = p.linkedTargetId || p.linkedGoalId || p.linkedWishlistId;
+    const tg = tid && (S.targets || []).find(x => x.id === tid);
+    if (!tg) return '';
+    const pc = Math.min(100, Math.round(p.balance / Math.max(1, tg.targetAmount || 1) * 100));
+    return `Untuk: ${esc(tg.title)} (${pc}%)`;
   };
   const row = (cls, ic, nm, sub, bal, acts, neg) =>
     `<div class="pr ${cls}"><span class="pi">${ic}</span><b class="pn">${nm}</b>
@@ -3043,32 +3544,30 @@ function moreSectionsHTML() {
     {
       title: 'Perencanaan',
       items: [
-        ['wishlist', '🛍️', 'Wishlist', 'sec'],
-        ['recurring', '⏱️', 'Tagihan & Langganan', 'sec'],
-        ['receivables', '🤝', 'Piutang / Talangan', 'sec'],
-        ['goals', '🎯', 'Target Tabungan', 'sec'],
-        ['autos', '🔁', 'Jadwal Berulang', 'sec'],
-        ['tpls', '⭐', 'Favorit', 'sec']
+        ['targets', '🎯', 'Target & Wishlist', 'sec', 'wishlist target tabungan impian rencana'],
+        ['schedules', '🔁', 'Tagihan & Rutin', 'sec', 'tagihan langganan jadwal berulang rutin'],
+        ['receivables', '🤝', 'Piutang / Talangan', 'sec', 'piutang talangan hutang'],
+        ['tpls', '⭐', 'Favorit', 'sec', 'favorit template cepat']
       ]
     },
     {
       title: 'Laporan',
       items: [
-        ['analytics', '📊', 'Analisis', 'sec'],
-        ['rep', '📄', 'Laporan PDF', 'act']
+        ['analytics', '📊', 'Analisis', 'sec', 'analisis grafik tren'],
+        ['rep', '📄', 'Laporan PDF', 'act', 'pdf laporan cetak']
       ]
     },
     {
       title: 'Aplikasi & Bantuan',
       items: [
-        ['help', '❓', 'Bantuan & Istilah', 'act'],
-        ['sh', '📤', 'Cadangkan', 'act'],
-        ['stg', '⚙️', 'Pengaturan', 'act']
+        ['help', '❓', 'Bantuan & Istilah', 'act', 'bantuan istilah panduan'],
+        ['sh', '📤', 'Cadangkan', 'act', 'cadangkan backup pulihkan reset'],
+        ['stg', '⚙️', 'Pengaturan', 'act', 'pengaturan tema privasi ai']
       ]
     }
   ];
   const html = GROUPS.map(g => {
-    const filtered = g.items.filter(([, , l]) => !q || l.toLowerCase().includes(q) || g.title.toLowerCase().includes(q));
+    const filtered = g.items.filter(([, , l, , kw]) => !q || l.toLowerCase().includes(q) || g.title.toLowerCase().includes(q) || (kw && kw.toLowerCase().includes(q)));
     if (!filtered.length) return '';
     return `<div class="more-sec-title">${esc(g.title)}</div>
       <div class="mg">${filtered.map(([k, i, l, mode]) => {
@@ -3268,44 +3767,75 @@ const histBody = (tx, fn) => {
   };
 };
 
-const catBudgetSummaryHTML = () => {
-  const q = CQ.trim().toLowerCase();
+function budgetFundingCardHTML() {
   const m = MF === 'all' ? ymOf() : MF;
-  const spMap = spentByCat(m);
-  const budgeted = S.categories.filter(c =>
-    (c.kind || 'expense') === 'expense' &&
-    c.type !== 'tracking' &&
-    (!q || c.name.toLowerCase().includes(q)) &&
-    bud(c, m) > 0
-  );
-  const totalBudget = sum(budgeted, c => bud(c, m));
-  const totalSpent = sum(budgeted, c => spMap.get(c.id) || 0);
-  const rem = totalBudget - totalSpent;
-  const pct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
-  const barPct = totalBudget > 0 ? Math.min(100, (totalSpent / totalBudget) * 100) : 0;
-  const isOver = totalSpent > totalBudget;
-  const isWarn = !isOver && pct > 90;
+  if (!S.categories.some(c => (c.kind || 'expense') === 'expense' && c.type !== 'tracking' && bud(c, m) > 0)) return '';
+  const f = budgetFundingSnapshot(m);
+  const pct = f.totalBudgeted > 0 ? Math.round((f.totalSpent / f.totalBudgeted) * 100) : 0;
+  const barPct = f.totalBudgeted > 0 ? Math.min(100, (f.totalSpent / f.totalBudgeted) * 100) : 0;
+  const isOverSpend = f.totalSpent > f.totalBudgeted;
+  const isWarnSpend = !isOverSpend && pct > 90;
   let pacePct = null;
   if (m === ymOf()) {
     const n = new Date();
     const dim = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
     pacePct = (n.getDate() / dim) * 100;
   }
-  const remClass = isOver ? 'tb' : (isWarn ? 'tw' : 'tg');
-  const remText = `${rem < 0 ? '−' : ''}${fmask(Math.abs(rem))}`;
-  return `<div class="cat-sum">
-    <div class="cat-sum-top">
-      <span class="cat-sum-lbl">${q ? 'Total Terfilter' : 'Total Dianggarkan'}</span>
-      <b class="cat-sum-tot money">${fmask(totalBudget)}</b>
+
+  const stMeta = f.status === 'over_allocated'
+    ? { cls: 'tb', lbl: 'Kekurangan / Over-allocated', sub: 'Sisa plafon melebihi saldo dompet operasional.' }
+    : f.status === 'balanced'
+      ? { cls: 'tg', lbl: 'Seimbang', sub: 'Saldo operasional pas menutup seluruh sisa plafon.' }
+      : { cls: 'tg', lbl: 'Surplus', sub: 'Dana bebas di dompet operasional di luar sisa plafon.' };
+  const unallocText = `${f.unallocatedFunds < 0 ? '−' : ''}${fmtT(Math.abs(f.unallocatedFunds))}`;
+
+  const plan = sweepPlan(m, f);
+  let sweepHTML = '';
+  if (m === ymOf() && f.remainingBudget > 0) {
+    if (plan && plan.to && plan.amount > 0) {
+      sweepHTML = `<div class="bf-sweep">
+        <div class="bf-sweep-info">Siap disweep ke <b>${esc(plan.to.name)}</b> (dari ${esc(plan.from.name)}): <b class="money">${fmtT(plan.amount)}</b></div>
+        <button type="button" class="b s p" data-a="sweep">Sweep Sisa Anggaran</button>
+      </div>`;
+    } else if (plan && !plan.to) {
+      sweepHTML = `<div class="bf-sweep">
+        <div class="bf-sweep-info">Tip: buat dompet non-operasional (matikan "Ikutkan dalam Dana Anggaran") untuk menyweep sisa anggaran ke tabungan.</div>
+      </div>`;
+    } else if (plan && plan.to) {
+      sweepHTML = `<div class="bf-sweep">
+        <div class="bf-sweep-info">Saldo dompet operasional kosong, belum ada dana yang bisa disweep ke ${esc(plan.to.name)}.</div>
+      </div>`;
+    }
+  }
+
+  return `<div class="bf-card">
+    <div class="bf-grid">
+      <div class="bf-cell">
+        <span class="bf-lbl">Dana Operasional</span>
+        <b class="bf-val money">${fmtT(f.operationalBalance)}</b>
+        ${f.lockedSavingsBalance > 0 ? `<div class="bf-sub">Terkunci: <span class="money">${fmtT(f.lockedSavingsBalance)}</span></div>` : ''}
+      </div>
+      <div class="bf-cell">
+        <span class="bf-lbl">Total Dianggarkan</span>
+        <b class="bf-val money">${fmtT(f.totalBudgeted)}</b>
+        ${f.sweptAmount > 0 ? `<div class="bf-sub">Disweep: <span class="money">${fmtT(f.sweptAmount)}</span></div>` : ''}
+      </div>
     </div>
-    ${totalBudget > 0 ? `<div class="cat-sum-sub">
-      <span>Terpakai <b class="money">${fmask(totalSpent)}</b> (${pct}%)</span>
-      <span>Sisa <b class="money ${remClass}">${remText}</b></span>
+    <div class="bf-prog">
+      <div class="bf-prog-row">
+        <span>Terpakai <b class="money">${fmtT(f.totalSpent)}</b> (${pct}%)</span>
+        <span>Sisa plafon <b class="money">${fmtT(f.remainingBudget)}</b></span>
+      </div>
+      <div class="bar"><i class="${isOverSpend || isWarnSpend ? 'x' : ''}" style="width:${barPct.toFixed(1)}%"></i>${pacePct !== null ? `<b class="tick" style="left:${pacePct.toFixed(1)}%"></b>` : ''}</div>
     </div>
-    <div class="bar"><i class="${isOver || isWarn ? 'x' : ''}" style="width:${barPct.toFixed(1)}%"></i>${pacePct !== null ? `<b class="tick" style="left:${pacePct.toFixed(1)}%"></b>` : ''}</div>`
-    : `<div class="sm" style="margin-top:4px">Belum ada anggaran pada kategori ${q ? 'terfilter' : 'aktif'}.</div>`}
+    <div class="bf-status ${f.status}">
+      <span class="bf-st-lbl">Dana Belum Dianggarkan · ${stMeta.lbl}</span>
+      <b class="money ${stMeta.cls}">${unallocText}</b>
+      <div class="bf-st-sub">${stMeta.sub}</div>
+    </div>
+    ${sweepHTML}
   </div>`;
-};
+}
 
 const catInner = () => {
   const q = CQ.trim().toLowerCase();
@@ -3336,7 +3866,7 @@ const catBody = fn => {
   catHook = fn;
   return {
     join: () => `<input name="cq" placeholder="Cari kategori..." value="${esc(CQ)}" aria-label="Cari kategori" style="margin-bottom:10px">
-      <div id="catTotSum">${catBudgetSummaryHTML()}</div>
+      ${budgetFundingCardHTML()}
       <div id="cl" class="il">${catInner()}</div>`
   };
 };
@@ -3432,7 +3962,7 @@ function render() {
 
   const hasWalletBal = S.wallets.some(w => w.balance !== 0);
   const hasRealTx = S.transactions.some(t => t.type === 'expense' || t.type === 'income');
-  const hasSample = S.recurring.some(r => r.id === 'r1' && r.title === 'Contoh Tagihan') || S.wishlist.some(w => w.id === 's1' && w.title === 'Contoh Wishlist');
+  const hasSample = (S.schedules || []).some(r => r.id === 'r1' && r.title === 'Contoh Tagihan') || (S.targets || []).some(w => w.id === 's1' && w.title === 'Contoh Wishlist');
   const hasRealData = hasWalletBal || S.transactions.length > 0;
 
   if (TAB === 'home' && S.config.demoBanner !== false && (!hasRealTx || hasSample)) {
@@ -3469,7 +3999,7 @@ function render() {
     h += S.config.showDailyLimit ? heroHTML(s, rem, pct) + totalBalanceCard() : totalBalanceCard();
   }
 
-  if (MORE.includes(TAB)) {
+  if (MORE.includes(normTab(TAB))) {
     h += '<button type="button" class="b s" data-a="sec" data-v="more" style="margin-bottom:12px">← Lainnya</button>';
   }
   if (TAB === 'home') h += homeHTML();
@@ -3569,55 +4099,78 @@ function render() {
     );
   }
 
-  if (OP.has('recurring')) {
-    const tdD = +today().slice(8, 10);
-    const items = S.recurring.map(r => {
-      const due = billDue(r, cm), paid = r.paidMonth === cm, day = billDay(r, cm), diff = day - tdD;
-      let st = 'ok', pill = `${diff} hari lagi`;
-      if (!due) { st = 'idle'; pill = 'Berikutnya ' + BLN_FULL[(+r.month || 1) - 1]; }
-      else if (paid) { st = 'paid'; pill = '✓ Lunas'; }
-      else if (diff < 0) { st = 'late'; pill = `Telat ${-diff} hari`; }
-      else if (diff === 0) { st = 'soon'; pill = 'Jatuh tempo hari ini'; }
-      else if (diff <= 3) st = 'soon';
-      return { r, due, paid, day, diff, st, pill, pm: r.cycle === 'year' ? r.amount / 12 : r.amount };
+  if (OP.has('schedules')) {
+    const td = today();
+    const td7 = addDaysLocal(td, 7);
+    const freqLbl = { daily: 'Harian', weekly: 'Mingguan', monthly: 'Bulanan', yearly: 'Tahunan' };
+    const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+    const allSched = (S.schedules || []).slice();
+    const estMonth = sum(allSched.filter(s => s.active !== false && s.type === 'expense'), s => {
+      if (s.freq === 'daily') return s.amount * daysInYm(cm);
+      if (s.freq === 'weekly') return s.amount * 4;
+      if (s.freq === 'yearly') return String(s.nextDate || '').startsWith(cm) ? s.amount : 0;
+      return s.amount;
     });
-    const totMonth = sum(items, x => x.pm);
-    const subMonth = sum(items.filter(x => x.r.kind === 'sub'), x => x.pm);
-    const unpaid = sum(items.filter(x => x.due && !x.paid), x => x.r.amount);
-    const row = x => {
-      const r = x.r, w = W(r.walletId);
-      const when = r.cycle === 'year'
-        ? `Tiap tahun · ${r.eom ? 'akhir ' : 'tgl ' + r.dueDate + ' '}${BLN_FULL[(+r.month || 1) - 1]}`
-        : (r.eom ? `Tiap akhir bulan (tgl ${x.day})` : `Tiap tgl ${r.dueDate}`);
-      return `<div class="it bl st-${x.st}">
-        <div class="bl-ic">${esc(r.icon || '🧾')}</div>
-        <div class="bl-mid"><b>${esc(r.title)}</b>
-          <div class="sm">${when} · ${w ? esc(w.name) : '—'}${r.pocketId && pkName(r.pocketId) ? ' · 👝 ' + pkName(r.pocketId) : ''}${r.auto ? ' · ⚡ Otomatis' : ''}</div></div>
-        <div class="bl-amt"><b class="money">${fmask(r.amount)}</b>${r.cycle === 'year' ? `<div class="sm">≈ ${fmtHuman(r.amount / 12)}/bln</div>` : ''}</div>
-        <div class="bl-act">
-          <span class="bl-pill">${x.pill}</span>
-          <span class="bl-btns">
-            ${x.due && !x.paid ? `<button type="button" class="b s g" data-a="payB" data-id="${r.id}">Bayar</button>` : ''}
-            <button type="button" class="b s" data-a="eB" data-id="${r.id}" aria-label="Ubah">✏️</button>
-            <button type="button" class="b s" data-a="xB" data-id="${r.id}" aria-label="Hapus">🗑</button>
-          </span>
+    const due7 = allSched.filter(s => s.active !== false && s.nextDate && s.nextDate <= td7).length;
+    const filtered = allSched.filter(s => {
+      if (SCHED_FLT === 'due') return s.active !== false && s.nextDate && s.nextDate <= td7;
+      if (SCHED_FLT === 'manual') return s.autoPost !== true;
+      if (SCHED_FLT === 'auto') return s.autoPost === true;
+      return true;
+    }).sort((a, b) => (a.active === b.active ? 0 : a.active === false ? 1 : -1) || String(a.nextDate || '').localeCompare(String(b.nextDate || '')));
+
+    const pills = [
+      ['all', 'Semua'],
+      ['due', 'Jatuh Tempo'],
+      ['manual', 'Tagihan (Manual)'],
+      ['auto', 'Otomatis']
+    ].map(([k, l]) => `<button type="button" class="pl-pill${SCHED_FLT === k ? ' on' : ''}" data-a="sFlt" data-v="${k}">${l}</button>`).join('');
+
+    const sumBox = `<div class="pl-sum">
+      <div class="pl-sum-grid">
+        <div><span class="pl-sum-lbl">Estimasi keluar bulan ini</span><b class="pl-sum-val money">${fmtT(estMonth)}</b></div>
+        <div><span class="pl-sum-lbl">Jatuh tempo ≤ 7 hari</span><b class="pl-sum-val ${due7 > 0 ? 'tw' : 'tg'}">${due7} jadwal</b></div>
+      </div>
+    </div><div class="pl-pills">${pills}</div>`;
+
+    const rows = filtered.map(s => {
+      const w = W(s.walletId);
+      const c = C(s.categoryId);
+      const diff = dayDiff(td, s.nextDate || td);
+      let badgeCls = 'pl-badge', badgeTxt = 'Terjadwal';
+      if (s.active === false) { badgeCls = 'pl-badge'; badgeTxt = 'Nonaktif'; }
+      else if (diff < 0) { badgeCls = 'pl-badge late'; badgeTxt = `Lewat ${-diff} hari`; }
+      else if (diff === 0) { badgeCls = 'pl-badge late'; badgeTxt = 'Jatuh Tempo Hari Ini'; }
+      else if (diff <= 7) { badgeCls = 'pl-badge soon'; badgeTxt = `H-${diff}`; }
+      const fl = freqLbl[s.freq] || 'Bulanan';
+      const isInc = s.type === 'income';
+      return `<div class="it c"${s.active === false ? ' style="opacity:.65"' : ''}>
+        <div class="row nw">
+          <div style="min-width:0;flex:1">
+            <b>${esc(s.icon || (isInc ? '💰' : '🧾'))} ${esc(s.title)}</b>
+            <div class="sm" style="margin-top:2px">${fl} · ${fmtShortDate(s.nextDate)} · ${w ? esc(w.name) : '—'}${c ? ' · ' + esc(c.name) : ''}${s.pocketId && pkName(s.pocketId) ? ' · 👝 ' + pkName(s.pocketId) : ''}</div>
+          </div>
+          <b class="money nowrap ${isInc ? 'tg' : 'tb'}">${isInc ? '+' : '−'}${fmtT(s.amount)}</b>
+        </div>
+        <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <span class="${badgeCls}">${badgeTxt}</span>
+            ${s.autoPost ? '<span class="pl-badge auto">⚡ Otomatis</span>' : '<span class="pl-badge">Manual</span>'}
+          </div>
+          <div class="pl-act" style="margin-top:0;margin-left:auto">
+            ${!s.autoPost && s.active !== false ? `<button type="button" class="b s g" data-a="paySched" data-id="${s.id}">Bayar</button>` : ''}
+            <button type="button" class="b s" data-a="togSched" data-id="${s.id}" aria-label="${s.active === false ? 'Aktifkan' : 'Nonaktifkan'}">${s.active === false ? '▶' : '⏸'}</button>
+            <button type="button" class="b s" data-a="edSched" data-id="${s.id}" aria-label="Ubah">✏️</button>
+            <button type="button" class="b s" data-a="xSched" data-id="${s.id}" aria-label="Hapus">🗑</button>
+          </div>
         </div>
       </div>`;
-    };
-    const ord = (a, b) => (a.paid - b.paid) || ((b.due ? 1 : 0) - (a.due ? 1 : 0)) || (a.day - b.day);
-    const sec = (ttl, arr) => arr.length
-      ? `<div class="bl-h"><span>${ttl}</span><em>${arr.length}</em></div>${arr.sort(ord).map(row).join('')}` : '';
-    const body = items.length
-      ? `<div class="bl-sum">
-          <div><span>Komitmen / bulan</span><b class="money">${fmask(Math.round(totMonth))}</b></div>
-          <div><span>Belum dibayar</span><b class="money ${unpaid > 0 ? 'tb' : 'tg'}">${fmask(unpaid)}</b></div>
-          <div><span>Langganan / bulan</span><b class="money">${fmask(Math.round(subMonth))}</b></div>
-        </div>
-        ${sec('Biaya tetap bulanan', items.filter(x => x.r.kind !== 'sub'))}
-        ${sec('Langganan', items.filter(x => x.r.kind === 'sub'))}`
-      : '<div class="empty">Belum ada tagihan.<br><button type="button" class="b p" data-a="f" data-v="bill">Tambah tagihan / langganan</button></div>';
-    h += card('Tagihan & Langganan',
-      '<button type="button" class="b s p" data-a="f" data-v="bill">+ Tambah</button>', body);
+    }).join('');
+
+    const empty = `<div class="empty">${allSched.length ? 'Tidak ada jadwal pada filter ini.' : 'Belum ada tagihan atau jadwal rutin.'}<br><button type="button" class="b p" data-a="f" data-v="schedule" style="margin-top:8px">+ Tambah jadwal</button></div>`;
+    h += card('Tagihan & Rutin',
+      '<button type="button" class="b s p" data-a="f" data-v="schedule">+ Tambah</button>',
+      sumBox + (rows || empty));
   }
 
   if (OP.has('receivables')) {
@@ -3640,68 +4193,118 @@ function render() {
     );
   }
 
-  if (OP.has('wishlist')) {
-    h += card('Wishlist',
-      '<button type="button" class="b s p" data-a="f" data-v="wish">+</button>',
-      S.wishlist.map(w => `
-        <div class="it">
-          <div style="flex:1;min-width:0">
-            <b>${esc(w.title)}</b>
-            <div class="sm">${esc(w.prio)}</div>
-            ${wishProg(w)}
+  if (OP.has('targets')) {
+    const allTargets = (S.targets || []).slice();
+    const activeTargets = allTargets.filter(t => t.stage === 'target');
+    const getSaved = t => {
+      const lp = (t.pocketId && S.pockets.find(p => p.id === t.pocketId)) || S.pockets.find(p => p.linkedTargetId === t.id);
+      return Math.max(Number(t.savedAmount) || 0, lp ? Math.max(0, lp.balance) : 0);
+    };
+    const totSaved = sum(activeTargets, getSaved);
+    const totNeed = sum(activeTargets, t => Math.max(0, Number(t.targetAmount) || 0));
+    const totPct = totNeed > 0 ? Math.min(100, Math.round(totSaved / totNeed * 100)) : 0;
+
+    const filtered = allTargets.filter(t => TARGET_FLT === 'all' || t.stage === TARGET_FLT)
+      .sort((a, b) => {
+        const ord = { target: 0, wishlist: 1, done: 2 };
+        return (ord[a.stage] ?? 9) - (ord[b.stage] ?? 9);
+      });
+
+    const pills = [
+      ['all', 'Semua'],
+      ['target', 'Target Aktif'],
+      ['wishlist', 'Wishlist'],
+      ['done', 'Tercapai']
+    ].map(([k, l]) => `<button type="button" class="pl-pill${TARGET_FLT === k ? ' on' : ''}" data-a="tFlt" data-v="${k}">${l}</button>`).join('');
+
+    const sumBox = `<div class="pl-sum">
+      <div class="pl-sum-grid">
+        <div><span class="pl-sum-lbl">Terkumpul (Target Aktif)</span><b class="pl-sum-val tg money">${fmtT(totSaved)}</b></div>
+        <div><span class="pl-sum-lbl">Total Dibutuhkan</span><b class="pl-sum-val money">${fmtT(totNeed)}</b></div>
+      </div>
+      <div class="bar"><i style="width:${totPct}%"></i></div>
+      <div class="row sm"><span>${activeTargets.length} target aktif</span><span>${totPct}% tercapai</span></div>
+    </div><div class="pl-pills">${pills}</div>`;
+
+    const cards = filtered.map(t => {
+      const sv = getSaved(t);
+      const goal = Math.max(1, Number(t.targetAmount) || 0);
+      const pc = Math.min(100, Math.round(sv / goal * 100));
+      const rem = Math.max(0, (Number(t.targetAmount) || 0) - sv);
+      const w = W(t.walletId);
+      const lp = (t.pocketId && S.pockets.find(p => p.id === t.pocketId)) || S.pockets.find(p => p.linkedTargetId === t.id);
+
+      if (t.stage === 'wishlist') {
+        return `<div class="it c">
+          <div class="row nw">
+            <div style="min-width:0;flex:1">
+              <b>🛍️ ${esc(t.title)}</b>
+              ${t.note ? `<div class="sm" style="margin-top:2px">${esc(t.note)}</div>` : ''}
+            </div>
+            <b class="money nowrap">${fmtT(t.targetAmount)}</b>
           </div>
-          <div style="text-align:right">
-            <b class="money">${fmask(w.cost)}</b>
-            <div style="margin-top:4px">
-              <button type="button" class="b s" data-a="buyW" data-id="${w.id}" title="Beli dari kantong">🛒</button>
-              <button type="button" class="b s" data-a="sim" data-id="${w.id}" title="Kalkulator tabungan">🧪</button>
-              <button type="button" class="b s" data-a="xS" data-id="${w.id}">🗑</button>
+          <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+            <span class="pl-badge wish">Wishlist</span>
+            <div class="pl-act" style="margin-top:0;margin-left:auto">
+              <button type="button" class="b s p" data-a="startTarget" data-id="${t.id}">Mulai Tabung</button>
+              <button type="button" class="b s" data-a="sim" data-id="${t.id}" title="Kalkulator tabungan">🧪</button>
+              <button type="button" class="b s" data-a="edTarget" data-id="${t.id}" aria-label="Ubah">✏️</button>
+              <button type="button" class="b s" data-a="xTarget" data-id="${t.id}" aria-label="Hapus">🗑</button>
             </div>
           </div>
-        </div>`).join('') || '<div class="empty">Wishlist kosong.</div>'
-    );
-  }
-
-  if (OP.has('goals')) {
-    h += card('Target Tabungan',
-      '<button type="button" class="b s p" data-a="gl">+</button>',
-      S.goals.map(g => {
-        const sv = sum(S.transactions.filter(t => t.goalId === g.id), t => t.amount) +
-          ((S.pockets.find(p => p.linkedGoalId === g.id) || {}).balance || 0);
-        const pc = Math.min(100, sv / Math.max(1, g.target) * 100);
-        let tip = '';
-        if (g.due && sv < g.target) {
-          const ml = Math.max(1, Math.round((new Date(g.due) - new Date()) / 2629800000));
-          tip = `<div class="sm">Perlu ±${fmask(Math.ceil((g.target - sv) / ml))}/bulan sampai ${esc(g.due)}</div>`;
-        }
-        return `<div class="it c">
-          <div class="row">
-            <b>${esc(g.title)}</b>
-            <span>
-              <button type="button" class="b s g" data-a="dp" data-id="${g.id}">Setor</button>
-              <button type="button" class="b s" data-a="xG" data-id="${g.id}">🗑</button>
-            </span>
-          </div>
-          <div class="row sm money"><span>${fmask(sv)}</span><span>${fmask(g.target)} (${Math.round(pc)}%)</span></div>
-          <div class="bar"><i style="width:${pc}%"></i></div>
-          ${tip}
         </div>`;
-      }).join('') || '<div class="empty">Belum ada target.</div>'
-    );
-  }
+      }
 
-  if (OP.has('autos')) {
-    h += card('Transaksi Berulang',
-      '<button type="button" class="b s p" data-a="au">+</button>',
-      S.autos.map(a => `
-        <div class="it">
-          <div><b>${esc(a.title)}</b><div class="sm">Tiap tanggal ${a.day} · ${a.type === 'income' ? 'pemasukan' : 'pengeluaran'}</div></div>
-          <div style="text-align:right">
-            <b class="${a.type === 'income' ? 'tg' : 'tb'} money">${fmask(a.amount)}</b>
-            <div><button type="button" class="b s" data-a="xA" data-id="${a.id}">🗑</button></div>
+      if (t.stage === 'done') {
+        return `<div class="it c" style="opacity:.85">
+          <div class="row nw">
+            <div style="min-width:0;flex:1">
+              <b>✅ ${esc(t.title)}</b>
+              <div class="sm" style="margin-top:2px">${t.completedAt ? 'Tercapai ' + fmtShortDate(t.completedAt) : 'Target selesai'}${w ? ' · ' + esc(w.name) : ''}</div>
+            </div>
+            <b class="money nowrap tg">${fmtT(t.targetAmount)}</b>
           </div>
-        </div>`).join('') || '<div class="empty">Belum ada jadwal berulang.</div>'
-    );
+          <div class="row" style="margin-top:8px;gap:6px">
+            <span class="pl-badge done">Tercapai</span>
+            <div class="pl-act" style="margin-top:0;margin-left:auto">
+              <button type="button" class="b s" data-a="xTarget" data-id="${t.id}" aria-label="Hapus">🗑</button>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      let tip = '';
+      if (t.deadline && rem > 0) {
+        const ml = Math.max(1, Math.round((new Date(t.deadline + 'T00:00:00') - new Date()) / 2629800000));
+        tip = `<div class="sm">Perlu ±<span class="money">${fmtT(Math.ceil(rem / ml))}</span>/bln · tenggat ${fmtShortDate(t.deadline)}</div>`;
+      } else if (t.deadline) {
+        tip = `<div class="sm">Tenggat ${fmtShortDate(t.deadline)}</div>`;
+      }
+      return `<div class="it c">
+        <div class="row nw">
+          <div style="min-width:0;flex:1">
+            <b>🎯 ${esc(t.title)}</b>
+            <div class="sm" style="margin-top:2px">${w ? esc(w.name) : '—'}${lp ? ' · 👝 ' + esc(lp.name) : ''}${t.note ? ' · ' + esc(t.note) : ''}</div>
+          </div>
+          <span class="pl-badge targ">${pc}%</span>
+        </div>
+        <div class="row sm money" style="margin-top:6px"><span>Terkumpul ${fmtT(sv)}</span><span>${rem > 0 ? 'Sisa ' + fmtT(rem) : 'Siap direalisasikan!'} · Target ${fmtT(t.targetAmount)}</span></div>
+        <div class="bar"><i style="width:${pc}%"></i></div>
+        ${tip}
+        <div class="pl-act">
+          ${sv >= (Number(t.targetAmount) || 0) ? `<button type="button" class="b s p" data-a="realizeTarget" data-id="${t.id}">Realisasikan</button>` : ''}
+          <button type="button" class="b s g" data-a="saveTarget" data-id="${t.id}">+ Nabung</button>
+          <button type="button" class="b s" data-a="sim" data-id="${t.id}" title="Kalkulator tabungan">🧪</button>
+          <button type="button" class="b s" data-a="edTarget" data-id="${t.id}" aria-label="Ubah">✏️</button>
+          <button type="button" class="b s" data-a="xTarget" data-id="${t.id}" aria-label="Hapus">🗑</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    const empty = `<div class="empty">${allTargets.length ? 'Tidak ada item pada tahap ini.' : 'Belum ada target tabungan atau wishlist.'}<br><button type="button" class="b p" data-a="f" data-v="targetNew" style="margin-top:8px">+ Tambah Target / Wishlist</button></div>`;
+    h += card('Target & Wishlist',
+      '<button type="button" class="b s p" data-a="f" data-v="targetNew">+ Tambah</button>',
+      sumBox + (cards || empty));
   }
 
   if (OP.has('tpls')) {
@@ -3800,7 +4403,7 @@ function render() {
     tabAnimTimer = setTimeout(() => appEl.classList.remove('tab-enter'), 800);
   }
 
-  const cur = MORE.includes(TAB) ? 'more' : TAB;
+  const cur = MORE.includes(normTab(TAB)) ? 'more' : TAB;
   $('#bn').innerHTML = [
     ['home', '🏠', 'Beranda'],
     ['hist', '📋', 'Riwayat'],
@@ -3827,13 +4430,15 @@ function shiftM(n) {
 }
 
 const ACT = {
-  sec(b) { TAB = b.dataset.v; },
+  sec(b) { TAB = normTab(b.dataset.v); },
   moreDays() { HDAYS += 30; },
   pv() { S.config.privacyMode = !S.config.privacyMode; },
   hideDemo() { S.config.demoBanner = false; },
   clearDemo() {
-    S.recurring = S.recurring.filter(r => !(r.id === 'r1' && r.title === 'Contoh Tagihan'));
-    S.wishlist = S.wishlist.filter(w => !(w.id === 's1' && w.title === 'Contoh Wishlist'));
+    S.schedules = (S.schedules || []).filter(r => !(r.id === 'r1' && r.title === 'Contoh Tagihan'));
+    S.targets = (S.targets || []).filter(w => !(w.id === 's1' && w.title === 'Contoh Wishlist'));
+    S.recurring = [];
+    S.wishlist = [];
     S.config.demoCleared = true;
     toast('Data contoh dihapus ✓');
   },
@@ -4012,22 +4617,38 @@ const ACT = {
   sh() { FORMS.bk(); },
   eT(b) { FORMS.edit(b.dataset.id); },
   ec(b) { FORMS.ecat(b.dataset.id); },
-  gl() { FORMS.goal(); },
-  dp(b) { FORMS.dep(b.dataset.id); },
-  au() { FORMS.auto(); },
-  rep() { REP(); },
-  csv() { CSV(); },
-  xG(b) {
+  tFlt(b) { TARGET_FLT = b.dataset.v || 'all'; },
+  sFlt(b) { SCHED_FLT = b.dataset.v || 'all'; },
+  startTarget(b) { FORMS.startTarget(b.dataset.id); },
+  saveTarget(b) { FORMS.saveTarget(b.dataset.id); },
+  realizeTarget(b) { FORMS.realizeTarget(b.dataset.id); },
+  edTarget(b) { FORMS.targetNew(b.dataset.id); },
+  xTarget(b) {
     const id = b.dataset.id;
-    del('Target dihapus (setoran tetap di riwayat).', () => {
-      S.goals = S.goals.filter(x => x.id !== id);
-      S.pockets.forEach(k => { if (k.linkedGoalId === id) delete k.linkedGoalId; });
+    del('Item target / wishlist dihapus.', () => {
+      S.targets = (S.targets || []).filter(x => x.id !== id);
+      S.pockets.forEach(k => { if (k.linkedTargetId === id) delete k.linkedTargetId; });
     });
   },
-  xA(b) {
-    const id = b.dataset.id;
-    del('Jadwal berulang dihapus.', () => { S.autos = S.autos.filter(x => x.id !== id); });
+  paySched(b) { FORMS.paySched(b.dataset.id); },
+  edSched(b) { FORMS.schedule(b.dataset.id); },
+  togSched(b) {
+    const s = (S.schedules || []).find(x => x.id === b.dataset.id);
+    if (!s) return;
+    s.active = s.active === false;
+    toast(s.active ? 'Jadwal diaktifkan ✓' : 'Jadwal dinonaktifkan ✓');
   },
+  xSched(b) {
+    const id = b.dataset.id;
+    del('Jadwal & tagihan dihapus.', () => { S.schedules = (S.schedules || []).filter(x => x.id !== id); });
+  },
+  gl() { FORMS.targetNew(); },
+  dp(b) { FORMS.saveTarget(b.dataset.id); },
+  au() { FORMS.schedule(); },
+  rep() { REP(); },
+  csv() { CSV(); },
+  xG(b) { ACT.xTarget(b); },
+  xA(b) { ACT.xSched(b); },
   xF(b) {
     const id = b.dataset.id;
     del('Favorit dihapus.', () => { S.tpls = S.tpls.filter(x => x.id !== id); });
@@ -4048,6 +4669,23 @@ const ACT = {
   ma() { R3 = false; MF = 'all'; },
   r3() { R3 = true; },
   a3() { analyze3(); },
+  sweep() {
+    const m = MF === 'all' ? ymOf() : MF;
+    const f = budgetFundingSnapshot(m);
+    const plan = sweepPlan(m, f);
+    if (!plan || !plan.from || !plan.to || !(plan.amount > 0)) {
+      toast('Sweep tidak tersedia atau kondisi berubah');
+      return;
+    }
+    const tx = buildSweepTransferPayload({
+      fromWalletId: plan.from.id,
+      toSavingsWalletId: plan.to.id,
+      amount: plan.amount,
+      dateStr: nowL()
+    });
+    if (!tx || !addTx(tx)) return;
+    toast(`${fmtT(plan.amount)} disweep ke ${plan.to.name} ✓`);
+  },
   pk(b) { PW = PW === b.dataset.id ? '' : b.dataset.id; },
   sv() { FORMS.sv(); },
   pnew(b) { FORMS.poc(b.dataset.id); },
@@ -4091,7 +4729,7 @@ const ACT = {
       const er = validBackup(raw);
       if (er) { toast('Cadangan ditolak: ' + er); return; }
       S = norm(raw);
-      migCat(); migBud(); dropBdg(); migInc(); renameKouta();
+      migCat(); migBud(); dropBdg(); migInc(); renameKouta(); migPlan(); runSchedules();
       closeM();
       toast('Data dipulihkan ✓');
     } catch (e) {
@@ -4117,9 +4755,13 @@ const ACT = {
     if (!t) return;
     del('Saldo dompet akan dikembalikan seperti sebelum transaksi ini.', () => {
       eff(t, -1);
-      if (t.billId) {
-        const r = S.recurring.find(x => x.id === t.billId);
-        if (r) r.paidMonth = null;
+      if (t.targetId && t.type !== 'expense') {
+        const tg = (S.targets || []).find(x => x.id === t.targetId);
+        if (tg) tg.savedAmount = Math.max(0, (Number(tg.savedAmount) || 0) - t.amount);
+        if (t.targetPocketId) {
+          const pk = S.pockets.find(p => p.id === t.targetPocketId);
+          if (pk) pk.balance = Math.max(0, pk.balance - t.amount);
+        }
       }
       if (t.receivableId) {
         const r = S.receivables.find(x => x.id === t.receivableId);
@@ -4137,15 +4779,15 @@ const ACT = {
       FORMS.delWal(id);
       return;
     }
-    const nR = S.recurring.filter(r => r.walletId === id).length;
-    const nA = S.autos.filter(a => a.walletId === id).length;
+    const nS = (S.schedules || []).filter(s => s.walletId === id).length;
     const nT = S.tpls.filter(t => t.walletId === id).length;
-    const gone = [nR && nR + ' jadwal tagihan', nA && nA + ' jadwal otomatis', nT && nT + ' favorit'].filter(Boolean);
+    const gone = [nS && nS + ' jadwal & tagihan', nT && nT + ' favorit'].filter(Boolean);
+    const fallbackW = S.wallets.find(x => x.id !== id);
     del('Dompet dihapus. Riwayat transaksi tetap tersimpan' + (gone.length ? '. Ikut dihapus: ' + gone.join(', ') : '') + '.', () => {
       S.wallets = S.wallets.filter(x => x.id !== id);
       S.pockets = S.pockets.filter(p => p.walletId !== id);
-      S.recurring = S.recurring.filter(r => r.walletId !== id);
-      S.autos = S.autos.filter(a => a.walletId !== id);
+      S.schedules = (S.schedules || []).filter(s => s.walletId !== id);
+      if (fallbackW) (S.targets || []).forEach(tg => { if (tg.walletId === id) tg.walletId = fallbackW.id; });
       S.tpls = S.tpls.filter(t => t.walletId !== id);
       if (FW === id) FW = '';
       if (PW === id) PW = '';
@@ -4162,46 +4804,22 @@ const ACT = {
       return;
     }
     del('Kategori dihapus. Transaksi terkait dipindah ke Lainnya/Darurat.', () => {
-      const reassign = a => a.forEach(x => { if (x.categoryId === id) x.categoryId = to; });
+      const reassign = a => (a || []).forEach(x => { if (x.categoryId === id) x.categoryId = to; });
       reassign(S.transactions);
-      reassign(S.recurring);
-      reassign(S.autos);
+      reassign(S.schedules);
       reassign(S.tpls);
       S.categories = S.categories.filter(x => x.id !== id);
       if (FC === id) FC = '';
     });
   },
-  eB(b) { FORMS.bill(b.dataset.id); },
-  xB(b) {
-    const id = b.dataset.id;
-    del('Tagihan rutin dihapus.', () => { S.recurring = S.recurring.filter(x => x.id !== id); });
-  },
+  eB(b) { FORMS.schedule(b.dataset.id); },
+  xB(b) { ACT.xSched(b); },
   xP(b) {
     const id = b.dataset.id;
     del('Catatan piutang dihapus.', () => { S.receivables = S.receivables.filter(x => x.id !== id); });
   },
-  xS(b) {
-    const id = b.dataset.id;
-    del('Item wishlist dihapus.', () => {
-      S.wishlist = S.wishlist.filter(x => x.id !== id);
-      S.pockets.forEach(k => { if (k.linkedWishlistId === id) delete k.linkedWishlistId; });
-    });
-  },
-  payB(b) {
-    const r = S.recurring.find(x => x.id === b.dataset.id);
-    if (!r) return;
-    if (!S.wallets.find(w => w.id === r.walletId)) {
-      toast('Dompet tagihan sudah tidak ada');
-      return;
-    }
-    addTx({
-      id: uid('t'), date: nowL(), type: 'expense', title: 'Tagihan: ' + r.title,
-      amount: r.amount, walletId: r.walletId, categoryId: r.categoryId,
-      billId: r.id, pocketId: r.pocketId
-    });
-    r.paidMonth = ymOf();
-    toast('Tagihan dibayar ✓');
-  },
+  xS(b) { ACT.xTarget(b); },
+  payB(b) { FORMS.paySched(b.dataset.id); },
   payR(b) {
     const p = S.receivables.find(x => x.id === b.dataset.id);
     if (!p) return;
@@ -4215,45 +4833,24 @@ const ACT = {
     });
     toast('Pelunasan dicatat ✓');
   },
-  buyW(b) {
-    const w = S.wishlist.find(x => x.id === b.dataset.id);
-    if (!w) return;
-    const p = S.pockets.find(x => x.linkedWishlistId === w.id);
-    if (!p) {
-      info('Beli ' + esc(w.title), 'Hubungkan item ini ke kantong tabungan dulu (menu Dompet → Kantong, pilih tautan wishlist), lalu cicil isinya. Saat dibeli dari kantong, uang cicilan tidak memotong batas harian.');
-      return;
-    }
-    openM('Beli ' + esc(w.title), `
-      <label>Harga akhir</label>
-      <input name="amt" type="number" inputmode="numeric" value="${w.cost}">
-      <div class="sm" style="margin-top:8px">Diambil dari ${esc(p.icon)} ${esc(p.name)} (terkumpul <b class="money">${fmask(p.balance)}</b>). Bagian dari kantong <b>tidak memotong</b> batas harian. Kekurangan harga diambil dari saldo bebas dan memotong batas harian.</div>`, v => {
-      const amt = requirePositive(v.amt);
-      if (amt == null) return false;
-      const cat = (S.categories.find(c => /belanja|lain/i.test(c.name)) || {}).id || '';
-      const t = { id: uid('t'), date: nowL(), type: 'expense', title: w.title, amount: amt, walletId: p.walletId, categoryId: cat, pocketId: p.id, notes: 'Beli dari wishlist' };
-      if (addTx(t) === false) return false;
-      S.wishlist = S.wishlist.filter(x => x.id !== w.id);
-      S.pockets.forEach(k => { if (k.linkedWishlistId === w.id) delete k.linkedWishlistId; });
-      const hit = amt - (t.pocketAmt || 0);
-      toast(hit > 0 ? 'Dibeli ✓ ' + fmt(hit) + ' memotong batas harian' : 'Dibeli ✓ tanpa memotong batas harian');
-    });
-  },
+  buyW(b) { FORMS.realizeTarget(b.dataset.id); },
   sim(b) {
-    const w = S.wishlist.find(x => x.id === b.dataset.id);
-    if (!w) return;
-    const wp = S.pockets.find(x => x.linkedWishlistId === w.id);
-    const a = safe(), z = safe(w.cost);
-    info('Kalkulator ' + esc(w.title), `
-      <div class="sm">Harga ${fmask(w.cost)}${wp ? ' · terkumpul ' + fmask(wp.balance) + ' di ' + esc(wp.icon) + ' ' + esc(wp.name) : ' · belum ada kantong terhubung'}</div>
+    const t = (S.targets || []).find(x => x.id === b.dataset.id);
+    if (!t) return;
+    const wp = (t.pocketId && S.pockets.find(x => x.id === t.pocketId)) || S.pockets.find(x => x.linkedTargetId === t.id);
+    const sv = Math.max(Number(t.savedAmount) || 0, wp ? wp.balance : 0);
+    const a = safe(), z = safe(Math.max(0, (t.targetAmount || 0) - sv));
+    info('Kalkulator ' + esc(t.title), `
+      <div class="sm">Target ${fmtT(t.targetAmount)} · terkumpul ${fmtT(sv)}${wp ? ' di ' + esc(wp.icon) + ' ' + esc(wp.name) : ''}</div>
       <div class="it c" style="margin-top:10px"><span class="sm">Sisa yang harus dikumpulkan</span><b id="wc-sisa"></b></div>
-      <label>Mau beli dalam berapa bulan?</label>
-      <input id="wc-t" type="number" min="1" inputmode="numeric" placeholder="contoh: 3" oninput="wcCalc('${w.id}')">
+      <label>Mau tercapai dalam berapa bulan?</label>
+      <input id="wc-t" type="number" min="1" inputmode="numeric" placeholder="contoh: 3" oninput="wcCalc('${t.id}')">
       <div class="sm" id="wc-r1" style="margin-top:6px"></div>
       <label>Atau, mau nabung berapa per bulan?</label>
-      <input id="wc-n" inputmode="decimal" placeholder="contoh: 500rb" oninput="wcCalc('${w.id}')">
+      <input id="wc-n" inputmode="decimal" placeholder="contoh: 500rb" oninput="wcCalc('${t.id}')">
       <div class="sm" id="wc-r2" style="margin-top:6px"></div>
-      <div class="sm" style="margin-top:12px">Batas harian: sekarang ${fmask(a.limit)}, setelah beli ${fmask(z.limit)} (turun ${fmask(a.limit - z.limit)}/hari selama ${a.days} hari).</div>`);
-    wcCalc(w.id);
+      <div class="sm" style="margin-top:12px">Batas harian: sekarang ${fmtT(a.limit)}, jika langsung dibeli ${fmtT(z.limit)} (turun ${fmtT(a.limit - z.limit)}/hari selama ${a.days} hari).</div>`);
+    wcCalc(t.id);
   },
   ab() {
     AB = evalAB();
@@ -5062,8 +5659,6 @@ document.addEventListener('input', e => {
   }
   if (e.target.name === 'cq') {
     CQ = e.target.value;
-    const cts = $('#catTotSum');
-    if (cts) cts.innerHTML = catBudgetSummaryHTML();
     const cl = $('#cl');
     if (cl) cl.innerHTML = catInner();
     if (window.__maskAll) window.__maskAll();
@@ -5284,14 +5879,14 @@ migCat();
 migBud();
 dropBdg();
 migInc();
-runAuto();
-runBills();
+migPlan();
+runSchedules();
 convertEmojis(document.body);
 let LASTDAY = today();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   const n = S.transactions.length;
-  runAuto(); runBills();
+  runSchedules();
   if (S.transactions.length !== n || today() !== LASTDAY) { LASTDAY = today(); render(); }
 });
 render();
@@ -5867,28 +6462,18 @@ document.addEventListener('click', e => {
   const x = BILL_TPL[+c.dataset.bt], f = document.getElementById('mf');
   if (!x || !f) return;
   const el = f.elements;
-  el.title.value = x.t; el.icon.value = x.i; el.kind.value = x.k; el.cycle.value = 'month';
-  el.dueDate.value = x.d || 1; el.eom.checked = !!x.eom; el.auto.checked = !!x.auto;
-  syncBill(f);
+  el.type.value = 'expense';
+  syncCat(f);
+  syncPk(f);
+  el.title.value = x.t; el.icon.value = x.i;
+  if (el.freq) el.freq.value = x.freq || 'monthly';
+  const cm = ymOf(), dim = daysInYm(cm), d = x.eom ? dim : Math.min(Math.max(1, x.d || 1), dim);
+  if (el.nextDate) el.nextDate.value = `${cm}-${p2(d)}`;
+  if (el.autoPost) el.autoPost.checked = !!x.auto;
   const opt = [...el.categoryId.options].find(o => x.cat.test(o.textContent));
   if (opt) el.categoryId.value = opt.value;
   f.querySelectorAll('.bt-chip').forEach(b => b.classList.toggle('on', b === c));
   el.amount.focus();
-});
-</script>
-<style>.g2.one{grid-template-columns:1fr}</style>
-<script>
-function syncBill(f) {
-  if (!f || !f.elements || !f.elements.eom) return;
-  const el = f.elements, day = document.getElementById('blDay'), mon = document.getElementById('blMon'), row = document.getElementById('blRow');
-  if (!day || !mon || !row) return;
-  day.hidden = el.eom.checked;
-  mon.hidden = el.cycle.value !== 'year';
-  row.classList.toggle('one', day.hidden !== mon.hidden);
-  row.hidden = day.hidden && mon.hidden;
-}
-document.addEventListener('change', e => {
-  if (e.target.name === 'eom' || e.target.name === 'cycle') syncBill(e.target.form);
 });
 </script>
 <style>
@@ -6175,7 +6760,7 @@ function rollReveal(el) {
   // palet PDF: nuansa hijau dan emas, "Lainnya" abu-abu (COL tetap untuk layar aplikasi)
   const RCOL = ['#064e3b', '#0f8a5f', '#2fb383', '#c9a227', '#e6cf86', '#b8c4bd'];
   const TINT = { [C.g]: '#dcf2e8', [C.amb]: '#fbf0d6', [C.red]: '#fbe0e5', [C.mu]: '#eef2ef' };
-  const wishPocket = wi => S.pockets.find(p => p.linkedWishlistId === wi.id) || null;
+  const wishPocket = wi => (wi.pocketId && S.pockets.find(p => p.id === wi.pocketId)) || S.pockets.find(p => p.linkedTargetId === wi.id) || null;
   const wrapTxt = (s, w, z) => { const ls = []; let line = ''; s.split(' ').forEach(x => { if (tw(line + ' ' + x, z) > w) { ls.push(line); line = x; } else line = line ? line + ' ' + x : x; }); ls.push(line); return ls; };
   function report(per) {
     const cm = ymOf(), td = new Date();
@@ -6210,7 +6795,7 @@ function rollReveal(el) {
     });
     d.y += 124;
     // arus kas & daya beli: selisih bersih dikurangi tagihan rutin yang belum dibayar (hanya bulan berjalan)
-    const billsLeft = per === cm ? sum(S.recurring.filter(r => r.paidMonth !== cm && billDue(r, cm)), r => r.amount) : 0;
+    const billsLeft = per === cm ? sum((S.schedules || []).filter(s => s.active !== false && s.type === 'expense' && String(s.nextDate || '').slice(0, 7) <= cm), s => s.amount) : 0;
     const dayaBeli = net - billsLeft, dbCol = dayaBeli < 0 ? C.red : C.g;
     d.r(M, d.y, W - 2 * M, 46, C.soft); d.r(M, d.y, 3, 46, dbCol);
     d.t(M + 12, d.y + 17, 'Daya beli nyata (selisih bersih dikurangi tagihan belum dibayar)', 8.5, 0, C.mu);
@@ -6290,47 +6875,46 @@ function rollReveal(el) {
       d.t(M + 6, d.y + 13, cut(w.name, 170, 9.5), 9.5); d.t(300, d.y + 13, rpN(mbW), 9, 0, mbW < 0 ? C.red : C.tx, 'r'); d.t(395, d.y + 13, rpN(kt), 9, 0, C.tx, 'r');
       d.t(480, d.y + 13, rpN(lk), 9, 0, C.tx, 'r'); d.t(W - M, d.y + 13, rpN(w.balance), 9.5, 1, w.balance < 0 ? C.red : C.tx, 'r'); d.ln(M, d.y + 20, W - M, d.y + 20, C.bd, .6); d.y += 20;
     });
-    sec(d, 'Evaluasi Kapasitas Wishlist');
-    if (!S.wishlist.length) { d.t(M, d.y + 10, 'Belum ada item wishlist.', 10, 0, C.mu); d.y += 20; }
-    else S.wishlist.forEach(wi => {
-      const wp = wishPocket(wi), saved = wp ? wp.balance : 0, pc = Math.min(100, Math.round(saved / Math.max(1, wi.cost) * 100)), rem = Math.max(0, wi.cost - saved);
+    const activePlanTargets = (S.targets || []).filter(t => t.stage !== 'done');
+    sec(d, 'Evaluasi Kapasitas Target & Wishlist');
+    if (!activePlanTargets.length) { d.t(M, d.y + 10, 'Belum ada target atau wishlist aktif.', 10, 0, C.mu); d.y += 20; }
+    else activePlanTargets.forEach(wi => {
+      const wp = wishPocket(wi), cost = Number(wi.targetAmount) || 0, saved = Math.max(Number(wi.savedAmount) || 0, wp ? wp.balance : 0), pc = Math.min(100, Math.round(saved / Math.max(1, cost) * 100)), rem = Math.max(0, cost - saved);
       const st = rem === 0 ? ['Siap dibeli', C.g]
         : rem <= dayaBeli ? ['Layak dicicil', C.g]
         : dayaBeli > 0 ? ['Tunda', C.amb]
         : ['Tahan / Tunda', C.red];
-      // alasan: kenapa status ini, dan langkah apa yang membuatnya berubah
-      const why = rem === 0 ? 'Alasan: tabungan ' + rp(saved) + ' sudah mencapai harga. Bisa dibeli dari kantong.'
+      const why = rem === 0 ? 'Alasan: tabungan ' + rp(saved) + ' sudah mencapai target. Bisa direalisasikan sekarang.'
         : rem <= dayaBeli ? 'Alasan: sisa ' + rp(rem) + ' tertutup daya beli periode ini (' + rp(dayaBeli) + '). Bisa dicicil sekarang dan lunas periode ini.'
         : dayaBeli > 0 ? 'Alasan: sisa ' + rp(rem) + ' lebih besar dari daya beli (' + rp(dayaBeli) + '), kurang ' + rp(rem - dayaBeli) + '. Lunas sekitar ' + Math.ceil(rem / dayaBeli) + ' periode, atau tambah daya beli ' + rp(rem - dayaBeli) + ' agar lunas periode ini.'
         : 'Alasan: daya beli periode ini defisit ' + rp(-dayaBeli) + ' (pengeluaran dan tagihan melebihi pemasukan). Tahan pembelian sampai arus kas surplus.';
       const wl = wrapTxt(why, W - 2 * M - 12, 8);
-      const top = wp ? 60 : 40, hCard = top + wl.length * 10 + 8;
+      const top = (wp || saved > 0) ? 60 : 40, hCard = top + wl.length * 10 + 8;
       d.need(hCard + 8);
-      d.t(M + 6, d.y + 13, cut(wi.title, 300, 9.5), 9.5, 1); d.t(W - M, d.y + 13, rp(wi.cost), 9.5, 1, C.tx, 'r');
-      d.t(M + 6, d.y + 26, (wi.prio || '') + (wp ? '  ·  kantong ' + wp.icon + ' ' + wp.name : '  ·  belum ada tabungan terhubung'), 8, 0, C.mu);
-      if (wp) {
+      d.t(M + 6, d.y + 13, cut(wi.title, 300, 9.5), 9.5, 1); d.t(W - M, d.y + 13, rp(cost), 9.5, 1, C.tx, 'r');
+      d.t(M + 6, d.y + 26, (wi.stage === 'target' ? 'Target Aktif' : 'Wishlist') + (wp ? '  ·  kantong ' + wp.icon + ' ' + wp.name : ''), 8, 0, C.mu);
+      if (wp || saved > 0) {
         d.r(M + 6, d.y + 31, W - 2 * M - 12, 6, '#e3ece6'); d.r(M + 6, d.y + 31, (W - 2 * M - 12) * pc / 100, 6, pc >= 100 ? C.g : C.gold);
-        d.t(M + 6, d.y + 47, 'Tersimpan ' + rp(saved) + ' (' + pc + '%)  ·  ' + (saved > wi.cost ? 'lebih ' + rp(saved - wi.cost) + ' dari harga' : 'sisa ' + rp(rem)), 8.5, 0, C.tx);
+        d.t(M + 6, d.y + 47, 'Tersimpan ' + rp(saved) + ' (' + pc + '%)  ·  ' + (saved > cost ? 'lebih ' + rp(saved - cost) + ' dari target' : 'sisa ' + rp(rem)), 8.5, 0, C.tx);
       }
-      { const pw = tw(st[0], 8, 1) + 16; d.r(W - M - pw, d.y + (wp ? 47 : 26) - 9, pw, 14, TINT[st[1]] || '#eef2ef'); d.t(W - M - pw / 2, d.y + (wp ? 47 : 26) + 1, st[0], 8, 1, st[1], 'c'); }
+      { const pw = tw(st[0], 8, 1) + 16; d.r(W - M - pw, d.y + ((wp || saved > 0) ? 47 : 26) - 9, pw, 14, TINT[st[1]] || '#eef2ef'); d.t(W - M - pw / 2, d.y + ((wp || saved > 0) ? 47 : 26) + 1, st[0], 8, 1, st[1], 'c'); }
       wl.forEach((l, i) => d.t(M + 6, d.y + top + i * 10, l, 8, 0, C.tx));
       d.ln(M, d.y + hCard, W - M, d.y + hCard, C.bd, .6); d.y += hCard + 4;
     });
-    if (S.wishlist.length) {
-      // keterangan status wishlist, agar pembaca paham arti setiap label
+    if (activePlanTargets.length) {
       const KET = [
-        ['Siap dibeli', C.g, 'Tabungan terhubung sudah mencapai harga. Bisa dibeli dari kantong.'],
+        ['Siap dibeli', C.g, 'Tabungan sudah mencapai target. Bisa direalisasikan sekarang.'],
         ['Layak dicicil', C.g, 'Sisa harga tertutup daya beli periode ini. Aman mulai menabung.'],
         ['Tunda', C.amb, 'Daya beli positif, belum cukup untuk sisa. Tunggu tabungan atau surplus naik.'],
         ['Tahan / Tunda', C.red, 'Daya beli negatif: pengeluaran dan tagihan melebihi pemasukan. Tahan dulu.']
       ];
-      const NOTE = 'Daya beli nyata = selisih bersih dikurangi tagihan rutin yang belum dibayar. Sisa = harga dikurangi tabungan terhubung; jika belum ada tabungan terhubung, sisa = harga penuh.';
+      const NOTE = 'Daya beli nyata = selisih bersih dikurangi tagihan rutin yang belum dibayar. Sisa = target dikurangi tabungan terkumpul.';
       const wrapT = (s, w, z) => { const ls = []; let line = ''; s.split(' ').forEach(x => { if (tw(line + ' ' + x, z) > w) { ls.push(line); line = x; } else line = line ? line + ' ' + x : x; }); ls.push(line); return ls; };
       const rows = KET.map(k => ({ k, ls: wrapT(k[2], W - 2 * M - 140, 8.5) }));
       const notes = wrapT(NOTE, W - 2 * M - 20, 8);
       const hBox = 14 + sum(rows, r => Math.max(1, r.ls.length) * 11 + 5) + 4 + notes.length * 10 + 8;
       d.need(hBox + 60);
-      sec(d, 'Keterangan Status Wishlist');
+      sec(d, 'Keterangan Status Target & Wishlist');
       d.r(M, d.y, W - 2 * M, hBox, C.soft);
       let y = d.y + 14;
       rows.forEach(({ k, ls }) => {
@@ -6351,10 +6935,11 @@ function rollReveal(el) {
     const big = ex.slice().sort((a, b) => b.amount - a.amount)[0];
     if (big) out.push(`Pengeluaran tunggal terbesar: ${big.title} (${rp(big.amount)}) pada ${big.date.slice(0, 10)}.`);
     if (per === cm && exT > 0) out.push(`Dengan laju saat ini, proyeksi pengeluaran akhir bulan sekitar ${rp(Math.round(exT / days * daysInYm(cm)))}.`);
-    S.wishlist.forEach(wi => {
-      const wp = wishPocket(wi); if (!wp || wp.balance <= 0) return;
-      const saved = wp.balance, rem = Math.max(0, wi.cost - saved), pc = Math.min(100, Math.round(saved / Math.max(1, wi.cost) * 100));
-      out.push(saved > wi.cost ? `Tabungan wishlist "${wi.title}": ${rp(saved)} dari ${rp(wi.cost)} (${pc}%), sudah melebihi harga ${rp(saved - wi.cost)}.` : `Tabungan wishlist "${wi.title}": ${rp(saved)} dari ${rp(wi.cost)} (${pc}%), sisa ${rp(rem)}.`);
+    activePlanTargets.forEach(wi => {
+      const wp = wishPocket(wi), cost = Number(wi.targetAmount) || 0, saved = Math.max(Number(wi.savedAmount) || 0, wp ? wp.balance : 0);
+      if (saved <= 0) return;
+      const rem = Math.max(0, cost - saved), pc = Math.min(100, Math.round(saved / Math.max(1, cost) * 100));
+      out.push(saved > cost ? `Tabungan target "${wi.title}": ${rp(saved)} dari ${rp(cost)} (${pc}%), sudah melebihi target ${rp(saved - cost)}.` : `Tabungan target "${wi.title}": ${rp(saved)} dari ${rp(cost)} (${pc}%), sisa ${rp(rem)}.`);
       if (rem > 0 && dayaBeli > 0) out.push(`Jika daya beli ${rp(dayaBeli)} per periode ini konsisten, sisa "${wi.title}" bisa tertutup sekitar ${Math.ceil(rem / dayaBeli)} periode. Ini estimasi kasar, bukan jaminan.`);
     });
     if (c0 && (net < 0 || ov.length)) out.push(`Saran: turunkan kategori ${c0.name} sebesar 10% untuk menghemat sekitar ${rp(Math.round(c0.val * .1))}.`);
