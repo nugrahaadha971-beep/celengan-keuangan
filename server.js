@@ -101,7 +101,7 @@ function createApp({
 
   app.use(express.static(__dirname, {
     setHeaders(res, filePath) {
-      if (filePath.endsWith('sw.js')) {
+      if (filePath.endsWith('sw.js') || filePath.endsWith('.js') || filePath.endsWith('.html')) {
         res.setHeader('Cache-Control', 'no-cache');
       }
     }
@@ -117,7 +117,7 @@ function createApp({
 const app = createApp();
 
 if (require.main === module) {
-  const PORT = Number(process.env.PORT) || 3000;
+  const PORT = 3000;
   const HOST = '0.0.0.0';
   app.listen(PORT, HOST, () => {
     console.log(`Server running at http://${HOST}:${PORT}`);
