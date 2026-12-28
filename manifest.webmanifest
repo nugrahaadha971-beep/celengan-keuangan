@@ -1,7 +1,7 @@
 {
   "name": "Celengan Kekayaan",
   "short_name": "Celengan",
-  "description": "Pencatat keuangan pribadi offline: dompet, kantong, anggaran, tagihan, dan batas harian aman.",
+  "description": "Pencatat keuangan pribadi offline: dompet, kantong, anggaran, tagihan, dan batas mingguan aman.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
