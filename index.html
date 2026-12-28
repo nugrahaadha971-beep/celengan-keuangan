@@ -6280,219 +6280,717 @@ function rollReveal(el) {
     }
   }
 
-  function sec(d, title) { d.need(80); d.y += 14; d.r(M, d.y - 11, 4, 14, C.gold); d.t(M + 10, d.y, title, 12.5, 1, C.gd); d.y += 14; }
+  function sec(d, title, gap = 12) { d.need(64); d.y += gap; d.r(M, d.y - 11, 4, 14, C.gold); d.t(M + 10, d.y, title, 12, 1, C.gd); d.y += 12; }
+  function pageHdr(d, title, label) {
+    d.r(0, 0, W, 38, C.gd); d.r(0, 38, W, 2.5, C.gold);
+    d.t(M, 24, title, 12, 1, C.wh);
+    d.t(W - M, 24, label, 9, 0, '#bfe9d6', 'r');
+    d.y = 50;
+  }
 
   // angka: nol jadi "-", negatif dalam kurung
   const rpN = n => n === 0 ? '-' : n < 0 ? '(' + rp(-n) + ')' : rp(n);
+  const rpSign = n => n === 0 ? rp(0) : (n < 0 ? '-' : '+') + rp(Math.abs(n));
+  // persentase terpakai: jangan tulis "100%" untuk yang sudah melewati anggaran
+  const fmtPctOver = (sp, B) => {
+    if (!(B > 0)) return '-';
+    const raw = sp / B * 100, r = Math.round(raw);
+    return (sp > B && r <= 100) ? '>100%' : r + '%';
+  };
   // palet PDF: nuansa hijau dan emas, "Lainnya" abu-abu (COL tetap untuk layar aplikasi)
   const RCOL = ['#064e3b', '#0f8a5f', '#2fb383', '#c9a227', '#e6cf86', '#b8c4bd'];
   const TINT = { [C.g]: '#dcf2e8', [C.amb]: '#fbf0d6', [C.red]: '#fbe0e5', [C.mu]: '#eef2ef' };
   const wishPocket = wi => (wi.pocketId && S.pockets.find(p => p.id === wi.pocketId)) || S.pockets.find(p => p.linkedTargetId === wi.id) || null;
-  const wrapTxt = (s, w, z) => { const ls = []; let line = ''; s.split(' ').forEach(x => { if (tw(line + ' ' + x, z) > w) { ls.push(line); line = x; } else line = line ? line + ' ' + x : x; }); ls.push(line); return ls; };
+  const wrapTxt = (s, w, z) => {
+    const ls = []; let line = '';
+    String(s || '').split(/\s+/).filter(Boolean).forEach(x => {
+      const cand = line ? line + ' ' + x : x;
+      if (line && tw(cand, z) > w) { ls.push(line); line = x; } else line = cand;
+    });
+    if (line) ls.push(line);
+    return ls.length ? ls : [''];
+  };
+  function comparePrevText(exT, compPrev, prevFull, isCur, days, perLabel) {
+    if (!(compPrev > 0)) return `Total pengeluaran ${perLabel}: ${rp(exT)} (belum ada pembanding bulan sebelumnya).`;
+    const diff = exT - compPrev, pct = diff / compPrev * 100;
+    const refLabel = isCur ? `laju ${days} hari pertama bulan lalu (${rp(Math.round(compPrev))})` : `bulan sebelumnya (${rp(prevFull)})`;
+    if (Math.abs(pct) < 1) {
+      const dir = diff < 0 ? `turun ${rp(-diff)}` : diff > 0 ? `naik ${rp(diff)}` : 'sama persis';
+      return `Pengeluaran ${perLabel} ${rp(exT)}, relatif sama (${dir}) dibanding ${refLabel}.`;
+    }
+    return `Pengeluaran ${perLabel} ${rp(exT)}, ${pct > 0 ? 'naik' : 'turun'} ${Math.abs(Math.round(pct))}% dibanding ${refLabel}.`;
+  }
+  function drawBarRow(d, x, y, w, h, pct, col, tickPct) {
+    d.r(x, y, w, h, '#e3ece6');
+    const fw = Math.max(0, Math.min(1, pct)) * w;
+    if (fw > 0) d.r(x, y, fw, h, col);
+    if (tickPct !== null && tickPct !== undefined) {
+      const tx = x + Math.max(0, Math.min(1, tickPct)) * w;
+      d.ln(tx, y - 2, tx, y + h + 2, C.tx, 1);
+    }
+  }
   function report(per) {
     const cm = ymOf(), td = new Date();
-    const months = per === 'all' ? [...new Set(S.transactions.map(t => t.date.slice(0, 7)))].sort() : per === '3m' ? last3().slice().sort() : [per];
+    const months = per === 'all' ? [...new Set(S.transactions.map(t => String(t.date || '').slice(0, 7)).filter(Boolean))].sort()
+      : per === '3m' ? last3().slice().sort() : [per];
     if (!months.length) months.push(cm);
-    const tx = S.transactions.filter(t => months.some(m => t.date.startsWith(m)));
-    const ex = tx.filter(t => t.type === 'expense'), inc = sum(tx.filter(t => t.type === 'income'), t => t.amount), exT = sum(ex, t => t.amount);
-    const net = inc - exT, sr = inc > 0 ? Math.round(net / inc * 100) : null;
+    const isExplicitMonth = per !== 'all' && per !== '3m';
+    const single = months.length === 1;
+    const singleMonth = single ? months[0] : null;
+    const isCur = isExplicitMonth && per === cm;
+    const isPast = isExplicitMonth && per < cm;
+    const label = per === 'all' ? 'Semua waktu'
+      : per === '3m' ? '3 bulan terakhir (' + mlab(months[0]) + ' - ' + mlab(months.at(-1)) + ')'
+      : mlab(per);
+
+    const tx = S.transactions.filter(t => months.some(m => String(t.date || '').startsWith(m)));
+    const ex = tx.filter(t => t.type === 'expense');
+    const incTx = tx.filter(t => t.type === 'income');
+    const trTx = tx.filter(t => t.type === 'transfer');
+    const inc = sum(incTx, t => t.amount);
+    const exT = sum(ex, t => t.amount);
+    const net = inc - exT;
+    const sr = inc > 0 ? Math.round(net / inc * 100) : null;
+    const daysInCurMonth = daysInYm(cm);
     const days = sum(months, m => m === cm ? td.getDate() : daysInYm(m)) || 1;
-    const single = months.length === 1, label = per === 'all' ? 'Semua waktu' : per === '3m' ? '3 bulan terakhir (' + mlab(months[0]) + ' - ' + mlab(months.at(-1)) + ')' : mlab(per);
-    const d = new Doc();
-    // kepala
-    d.r(0, 0, W, 96, C.gd); d.r(0, 96, W, 3, C.gold);
-    d.t(M, 46, 'Laporan Keuangan', 22, 1, C.wh); d.t(M, 66, 'Celengan Kekayaan', 11, 0, '#f2d27a');
-    d.t(W - M, 46, label, 11, 1, C.wh, 'r'); d.t(W - M, 66, 'Dibuat ' + td.getDate() + ' ' + MN[td.getMonth()] + ' ' + td.getFullYear(), 8.5, 0, '#bfe9d6', 'r');
-    // KPI
-    const kp = [['Pemasukan', rp(inc), C.g], ['Pengeluaran', rp(exT), C.red], ['Selisih bersih', (net < 0 ? '-' : '+') + rp(Math.abs(net)), net < 0 ? C.red : C.g],
-      ['Rasio tabungan', sr === null ? '-' : sr + '%', sr !== null && sr < 0 ? C.red : C.g], ['Rata-rata keluar / hari', rp(Math.round(exT / days)), C.tx], ['Total saldo saat ini', rp(sum(S.wallets, w => w.balance)), C.gd]];
-    // ringkasan eksekutif: satu kalimat kesimpulan periode ini
-    {
-      const ban = (inc === 0 && exT === 0) ? ['Belum ada transaksi pada periode ini.', C.mu]
-        : net < 0 ? ['Defisit ' + rp(-net) + ': pengeluaran melebihi pemasukan periode ini.', C.red]
-        : sr !== null && sr >= 20 ? ['Surplus ' + rp(net) + ' (rasio tabungan ' + sr + '%): arus kas sehat.', C.g]
-        : ['Surplus ' + rp(net) + ' (rasio tabungan ' + sr + '%): masih di bawah target 20%.', C.amb];
-      d.r(M, 110, W - 2 * M, 28, TINT[ban[1]]); d.r(M, 110, 3, 28, ban[1]);
-      d.t(M + 12, 128, ban[0], 9.5, 1, ban[1]);
+    const totalSaldo = sum(S.wallets, w => w.balance);
+    const sf = isCur ? safe() : null;
+
+    // Perubahan total saldo dari bulan lalu (hanya bila dapat dihitung akurat)
+    let balDelta = null, balDeltaReason = 'belum tersedia', balDeltaAdj = 0;
+    if (isCur) {
+      const hasPrevTx = S.transactions.some(t => {
+        const ym = String(t.date || '').slice(0, 7);
+        return ym && ym < cm;
+      });
+      const curTxAll = S.transactions.filter(t => String(t.date || '').startsWith(cm));
+      const curAdj = curTxAll.filter(t => t.type === 'adjust');
+      const hasInitBal = curAdj.some(t => /saldo awal/i.test(String(t.title || '')));
+      if (!hasPrevTx) {
+        balDeltaReason = 'belum tersedia (belum ada data bulan lalu)';
+      } else if (hasInitBal) {
+        balDeltaReason = 'belum tersedia (ada penyesuaian saldo awal bulan ini)';
+      } else {
+        balDeltaAdj = sum(curAdj, t => t.amount);
+        const curGoals = sum(curTxAll.filter(t => t.type === 'goal'), t => t.amount);
+        balDelta = inc - exT - curGoals + balDeltaAdj;
+        balDeltaReason = '';
+      }
     }
-    const cw = (W - 2 * M - 20) / 3; d.y = 150;
+
+    // Anggaran vs realisasi
+    const bl = S.categories
+      .filter(c => (c.kind || 'expense') === 'expense' && c.type === 'limit')
+      .map(c => {
+        const B = sum(months, m => bud(c, m));
+        const sp = sum(ex.filter(t => t.categoryId === c.id), t => t.amount);
+        return { c, B, sp, pct: B > 0 ? sp / B : 0 };
+      })
+      .filter(x => x.B > 0)
+      .sort((a, b) => (b.pct - a.pct) || (b.sp - a.sp));
+    const totalBudgeted = sum(bl, x => x.B);
+    const totalLimitSpent = sum(bl, x => x.sp);
+    const remBudNotExhausted = sum(bl, x => Math.max(0, x.B - x.sp));
+    const overBud = bl.filter(x => x.sp > x.B);
+    const blUsed = bl.filter(x => x.sp > 0);
+    const blZero = bl.filter(x => x.sp === 0);
+
+    // Tagihan belum lunas & daya beli (hanya bulan berjalan)
+    const billsDueList = isCur
+      ? (S.schedules || []).filter(s => s.active !== false && s.type === 'expense' && String(s.nextDate || '').slice(0, 7) <= cm)
+      : [];
+    const billsLeft = sum(billsDueList, s => s.amount);
+    const dayaBeli = net - billsLeft;
+
+    // Hindari pengurangan ganda jika tagihan rutin masuk ke kategori limit yang masih punya sisa anggaran
+    let billCoveredByBudget = 0;
+    if (isCur && billsDueList.length) {
+      const remPool = new Map(bl.map(x => [x.c.id, Math.max(0, x.B - x.sp)]));
+      billsDueList.forEach(s => {
+        const avail = remPool.get(s.categoryId) || 0;
+        const amt = Math.max(0, Number(s.amount) || 0);
+        if (avail > 0 && amt > 0) {
+          const cov = Math.min(avail, amt);
+          billCoveredByBudget += cov;
+          remPool.set(s.categoryId, avail - cov);
+        }
+      });
+    }
+    const extraRemBud = isCur ? Math.max(0, remBudNotExhausted - billCoveredByBudget) : 0;
+    const targetPool = isCur ? (dayaBeli - extraRemBud) : dayaBeli;
+
+    // Status Aman / Waspada / Kritis (aturan didokumentasikan di REPORT.md)
+    const timePct = isCur ? (td.getDate() / daysInCurMonth) * 100 : 100;
+    const budPct = totalBudgeted > 0 ? (totalLimitSpent / totalBudgeted) * 100 : null;
+    const hasActivity = inc > 0 || exT > 0 || tx.length > 0;
+    let statusLbl = 'BELUM ADA DATA', statusCol = C.mu, statusWhy = 'Belum ada transaksi pada periode ini.';
+    if (hasActivity) {
+      const isCrit = net < 0 || (isCur && dayaBeli < 0) || (budPct !== null && budPct > 100) || (isCur && budPct !== null && (budPct - timePct) >= 20);
+      const isWarn = !isCrit && ((budPct !== null && (budPct >= 85 || (isCur && (budPct - timePct) >= 10))) || overBud.length > 0 || (inc > 0 && sr !== null && sr < 10));
+      if (isCrit) {
+        statusLbl = 'KRITIS'; statusCol = C.red;
+        statusWhy = net < 0 ? `Defisit ${rp(-net)}: pengeluaran melebihi pemasukan.`
+          : (isCur && dayaBeli < 0) ? `Daya beli negatif (${rp(dayaBeli)}) setelah tagihan rutin.`
+          : (budPct !== null && budPct > 100) ? `Total anggaran terpakai melewati batas (${fmtPctOver(totalLimitSpent, totalBudgeted)}).`
+          : `Laju anggaran (${Math.round(budPct)}%) jauh di atas hari berjalan (${Math.round(timePct)}%).`;
+      } else if (isWarn) {
+        statusLbl = 'WASPADA'; statusCol = C.amb;
+        statusWhy = overBud.length > 0 ? `${overBud.length} kategori melewati anggaran; perlu penyesuaian pos.`
+          : (budPct !== null && budPct >= 85) ? `Pemakaian anggaran sudah ${fmtPctOver(totalLimitSpent, totalBudgeted)} (mendekati batas).`
+          : (isCur && budPct !== null && (budPct - timePct) >= 10) ? `Laju anggaran (${Math.round(budPct)}%) lebih cepat dari hari berjalan (${Math.round(timePct)}%).`
+          : `Rasio tabungan masih tipis (${sr}%).`;
+      } else {
+        statusLbl = 'AMAN'; statusCol = C.g;
+        statusWhy = budPct !== null
+          ? `Pemakaian anggaran ${fmtPctOver(totalLimitSpent, totalBudgeted)} terkendali dibanding hari berjalan ${Math.round(timePct)}%.`
+          : (sr !== null ? `Surplus ${rp(net)} (rasio tabungan ${sr}%).` : 'Arus kas terkendali.');
+      }
+    }
+
+    // Pembanding bulan lalu untuk narasi
+    const prevYm = isExplicitMonth ? shiftYm(per, -1) : null;
+    const prevExp = prevYm ? sum(S.transactions.filter(t => t.type === 'expense' && String(t.date || '').startsWith(prevYm)), t => t.amount) : 0;
+    const compPrev = (isCur && prevExp > 0) ? prevExp * (days / Math.max(1, daysInYm(prevYm))) : prevExp;
+    const cmpText = isExplicitMonth ? comparePrevText(exT, compPrev, prevExp, isCur, days, mlab(per))
+      : `Total pengeluaran ${label}: ${rp(exT)} dari pemasukan ${rp(inc)}.`;
+
+    // =========================================================================
+    // HALAMAN 1: RINGKASAN
+    // =========================================================================
+    const d = new Doc();
+    d.r(0, 0, W, 86, C.gd); d.r(0, 86, W, 3, C.gold);
+    d.t(M, 40, 'Laporan Keuangan', 21, 1, C.wh);
+    d.t(M, 58, 'Celengan Kekayaan · Ringkasan Eksekutif', 10, 0, '#f2d27a');
+    d.t(W - M, 40, label, 11, 1, C.wh, 'r');
+    d.t(W - M, 58, 'Dibuat ' + td.getDate() + ' ' + MN[td.getMonth()] + ' ' + td.getFullYear(), 8.5, 0, '#bfe9d6', 'r');
+
+    // Status banner (% hari berjalan vs % total anggaran terpakai)
+    d.y = 100;
+    const stH = totalBudgeted > 0 ? 58 : 42;
+    d.r(M, d.y, W - 2 * M, stH, TINT[statusCol]); d.r(M, d.y, 4, stH, statusCol);
+    const badgeW = tw(statusLbl, 9, 1) + 18;
+    d.r(M + 12, d.y + 10, badgeW, 16, statusCol);
+    d.t(M + 12 + badgeW / 2, d.y + 21.5, statusLbl, 8.5, 1, C.wh, 'c');
+    d.t(M + 20 + badgeW, d.y + 21.5, cut(statusWhy, W - 2 * M - 30 - badgeW, 9), 9, 1, C.tx);
+    if (totalBudgeted > 0) {
+      const bpTxt = fmtPctOver(totalLimitSpent, totalBudgeted);
+      d.t(M + 12, d.y + 39, `Hari berjalan: ${Math.round(timePct)}%`, 7.8, 1, C.mu);
+      d.t(W - M - 14, d.y + 39, `Anggaran terpakai: ${bpTxt} (${rp(totalLimitSpent)} / ${rp(totalBudgeted)})`, 7.2, 0, statusCol, 'r');
+      drawBarRow(d, M + 12, d.y + 45, W - 2 * M - 24, 6, totalLimitSpent / totalBudgeted, statusCol, isCur ? timePct / 100 : null);
+    } else {
+      d.t(M + 12, d.y + 35, isCur ? `Hari berjalan: ${Math.round(timePct)}% · Belum ada kategori anggaran aktif.` : 'Belum ada kategori anggaran aktif.', 8, 0, C.mu);
+    }
+    d.y += stH + 12;
+
+    // KPI grid 3x2: Masuk, Keluar, Selisih, Total saldo, Perubahan saldo, Batas/hari (atau rata-rata)
+    const deltaValTxt = balDelta !== null ? rpSign(balDelta) : 'belum tersedia';
+    const deltaSubTxt = balDelta !== null
+      ? (balDeltaAdj !== 0 ? `Termasuk penyesuaian ${rpSign(balDeltaAdj)}` : 'Dari akhir bulan lalu')
+      : balDeltaReason;
+    const kp = [
+      ['Pemasukan', rp(inc), C.g, incTx.length + ' transaksi'],
+      ['Pengeluaran', rp(exT), C.red, ex.length + ' transaksi'],
+      ['Selisih bersih', rpSign(net), net < 0 ? C.red : C.g, sr === null ? 'Rasio tabungan: -' : `Rasio tabungan: ${sr}%`],
+      ['Total saldo saat ini', rp(totalSaldo), C.gd, S.wallets.length + ' dompet'],
+      ['Perubahan saldo bln lalu', deltaValTxt, balDelta === null ? C.mu : balDelta < 0 ? C.red : C.g, cut(deltaSubTxt, 150, 7)],
+      isCur
+        ? ['Batas belanja (Beranda)', rp(sf.dailyAllow) + '/hari', sf.weekRemaining < 0 ? C.red : C.gd, `${rp(sf.weekLimit)}/minggu (${sf.weekDays} hari)`]
+        : ['Rata-rata keluar / hari', rp(Math.round(exT / days)), C.tx, `Periode ${days} hari`]
+    ];
+    const cw = (W - 2 * M - 20) / 3;
     kp.forEach((k, i) => {
-      const x = M + (i % 3) * (cw + 10), y = d.y + Math.floor(i / 3) * 62;
-      d.r(x, y, cw, 52, C.soft); d.r(x, y, 3, 52, k[2]); d.t(x + 12, y + 18, k[0], 8.5, 0, C.mu); d.t(x + 12, y + 38, k[1], 13, 1, k[2]);
+      const x = M + (i % 3) * (cw + 10), y = d.y + Math.floor(i / 3) * 64;
+      d.r(x, y, cw, 56, C.soft); d.r(x, y, 3, 56, k[2]);
+      d.t(x + 10, y + 15, k[0], 7.8, 0, C.mu);
+      d.t(x + 10, y + 34, cut(k[1], cw - 16, 11.5, 1), 11.5, 1, k[2]);
+      d.t(x + 10, y + 48, cut(k[3], cw - 16, 7), 7, 0, C.mu);
     });
-    d.y += 124;
-    // arus kas & daya beli: selisih bersih dikurangi tagihan rutin yang belum dibayar (hanya bulan berjalan)
-    const billsLeft = per === cm ? sum((S.schedules || []).filter(s => s.active !== false && s.type === 'expense' && String(s.nextDate || '').slice(0, 7) <= cm), s => s.amount) : 0;
-    const dayaBeli = net - billsLeft, dbCol = dayaBeli < 0 ? C.red : C.g;
-    d.r(M, d.y, W - 2 * M, 46, C.soft); d.r(M, d.y, 3, 46, dbCol);
-    d.t(M + 12, d.y + 17, 'Daya beli nyata (selisih bersih dikurangi tagihan belum dibayar)', 8.5, 0, C.mu);
-    d.t(M + 12, d.y + 36, rp(dayaBeli), 13, 1, dbCol);
-    d.t(W - M - 12, d.y + 17, 'Tagihan rutin belum dibayar: ' + rp(billsLeft), 8.5, 0, C.mu, 'r');
-    d.t(W - M - 12, d.y + 36, dayaBeli < 0 ? 'Defisit: tunda belanja konsumtif' : 'Surplus setelah tagihan', 9, 1, dayaBeli < 0 ? C.red : C.gd, 'r');
-    d.y += 58;
-    // tren 6 bulan
-    sec(d, 'Tren 6 Bulan: Pemasukan vs Pengeluaran');
-    const end = months.at(-1), tm = Array.from({ length: 6 }, (_, i) => shiftYm(end, i - 5));
-    const td6 = tm.map(m => { const g = S.transactions.filter(t => t.date.startsWith(m)); return { m, i: sum(g.filter(t => t.type === 'income'), t => t.amount), e: sum(g.filter(t => t.type === 'expense'), t => t.amount) }; });
-    const mx = Math.max(1, ...td6.flatMap(x => [x.i, x.e])), cx0 = M + 34, cw6 = W - M - cx0, chh = 100, top = d.y + 6;
-    [0, .5, 1].forEach(f => { const y = top + chh - f * chh; d.ln(cx0, y, W - M, y); d.t(cx0 - 6, y + 3, fmtHuman(mx * f), 7.5, 0, C.mu, 'r'); });
+    d.y += 134;
+
+    // Panel detail batas mingguan & daya beli (hanya bulan berjalan)
+    if (isCur) {
+      d.r(M, d.y, W - 2 * M, 60, C.soft);
+      d.r(M, d.y, 3, 60, dayaBeli < 0 ? C.red : C.g);
+      d.t(M + 10, d.y + 15, `Minggu ini (${sf.weekStart.slice(8)}-${sf.weekEnd.slice(8)} ${MN[td.getMonth()].slice(0, 3)}, sisa ${sf.weekDaysLeft} hari · bulan sisa ${sf.days} hari)`, 8, 1, C.gd);
+      d.t(M + 10, d.y + 30, `Batas minggu: ${rp(sf.weekLimit)} · Terpakai: ${rp(sf.weekSpent)} · Sisa: ${rpSign(sf.weekRemaining)}`, 8.2, 0, C.tx);
+      d.t(M + 10, d.y + 43, `Batas hari ini: ${rp(sf.todayLimit)} · Sisa hari ini: ${rpSign(sf.todayRemaining)}${sf.todayRemaining < 0 && sf.futureWeekDays > 0 ? ` · Mulai besok: ${rp(sf.tomorrowPerDay)}/hari` : ''}`, 8, 0, sf.todayRemaining < 0 ? C.red : C.mu);
+      d.t(M + 10, d.y + 55, `Daya beli nyata: ${rp(dayaBeli)} (selisih bersih - tagihan belum dibayar ${rp(billsLeft)})`, 8, 1, dayaBeli < 0 ? C.red : C.gd);
+      d.y += 68;
+    } else {
+      d.r(M, d.y, W - 2 * M, 34, C.soft);
+      d.r(M, d.y, 3, 34, C.mu);
+      const note = isPast ? 'Arsip bulan lalu: batas per hari/minggu dan sisa hari hanya berlaku untuk bulan berjalan.'
+        : 'Periode gabungan: batas per hari/minggu dan sisa hari hanya berlaku untuk bulan berjalan.';
+      d.t(M + 10, d.y + 14, note, 8, 0, C.mu);
+      d.t(M + 10, d.y + 26, `Arus kas bersih periode ini: ${rpSign(net)}${sr !== null ? ` · Rasio tabungan: ${sr}%` : ''}`, 8.2, 1, net < 0 ? C.red : C.gd);
+      d.y += 42;
+    }
+
+    // Tren 6 bulan
+    sec(d, 'Tren 6 Bulan: Pemasukan vs Pengeluaran', 8);
+    const endYm = months.at(-1), tm = Array.from({ length: 6 }, (_, i) => shiftYm(endYm, i - 5));
+    const td6 = tm.map(m => {
+      const g = S.transactions.filter(t => String(t.date || '').startsWith(m));
+      return {
+        m,
+        i: sum(g.filter(t => t.type === 'income'), t => t.amount),
+        e: sum(g.filter(t => t.type === 'expense'), t => t.amount)
+      };
+    });
+    const mx = Math.max(1, ...td6.flatMap(x => [x.i, x.e]));
+    const cx0 = M + 42, cw6 = W - M - cx0, chh = 112, top = d.y + 14;
+    d.r(W - M - 110, top - 16, 8, 8, C.g); d.t(W - M - 98, top - 9, 'Masuk', 8, 0, C.mu);
+    d.r(W - M - 52, top - 16, 8, 8, C.red); d.t(W - M - 40, top - 9, 'Keluar', 8, 0, C.mu);
+    [0, .5, 1].forEach(f => {
+      const y = top + chh - f * chh;
+      d.ln(cx0, y, W - M, y);
+      d.t(cx0 - 6, y + 3, fmtHuman(mx * f), 7.5, 0, C.mu, 'r');
+    });
     td6.forEach((x, k) => {
       const c = cx0 + cw6 / 6 * (k + .5), hi = x.i / mx * chh, he = x.e / mx * chh;
-      d.r(c - 15, top + chh - hi, 14, hi, C.g); d.r(c + 1, top + chh - he, 14, he, C.red);
-      d.t(c, top + chh + 12, MN[+x.m.slice(5, 7) - 1].slice(0, 3), 8.5, x.m === end ? 1 : 0, x.m === end ? C.gd : C.mu, 'c');
+      d.r(c - 15, top + chh - hi, 14, hi, C.g);
+      d.r(c + 1, top + chh - he, 14, he, C.red);
+      d.t(c, top + chh + 12, MN[+x.m.slice(5, 7) - 1].slice(0, 3) + " '" + x.m.slice(2, 4), 8, x.m === endYm ? 1 : 0, x.m === endYm ? C.gd : C.mu, 'c');
     });
-    d.r(W - M - 120, top - 14, 8, 8, C.g); d.t(W - M - 108, top - 7, 'Masuk', 8, 0, C.mu); d.r(W - M - 60, top - 14, 8, 8, C.red); d.t(W - M - 48, top - 7, 'Keluar', 8, 0, C.mu);
-    d.y = top + chh + 22;
-    // kategori
-    const cats = catData(tx).filter(x => x.val > 0), top5 = cats.slice(0, 5), rest = sum(cats.slice(5), x => x.val);
-    if (rest > 0) top5.push({ name: 'Lainnya', val: rest });
-    sec(d, 'Pengeluaran per Kategori');
-    if (!exT) { d.t(M, d.y + 10, 'Belum ada pengeluaran pada periode ini.', 10, 0, C.mu); d.y += 20; }
-    else {
-      d.need(170); const cxx = M + 80, cyy = d.y + 84, R = 70, r0 = 40; let a = -Math.PI / 2;
+    d.y = top + chh + 24;
+
+    // Ringkasan cepat (poin utama di halaman 1)
+    sec(d, 'Catatan Cepat', 6);
+    const quickNotes = [cmpText];
+    if (overBud.length) {
+      const maxInline = 12;
+      const names = overBud.slice(0, maxInline).map(x => `${x.c.name} (${fmtPctOver(x.sp, x.B)})`).join(', ');
+      const extra = overBud.length > maxInline ? ` +${overBud.length - maxInline} lainnya` : '';
+      quickNotes.push(`Kategori lewat anggaran (${overBud.length}): ${names}${extra}.`);
+    } else if (bl.length) {
+      quickNotes.push('Tidak ada kategori yang melewati anggaran.');
+    }
+    if (isCur && exT > 0) {
+      quickNotes.push(`Dengan laju saat ini, proyeksi pengeluaran akhir bulan sekitar ${rp(Math.round(exT / days * daysInCurMonth))}.`);
+    }
+    quickNotes.forEach(s => {
+      const ls = wrapTxt(s, W - 2 * M - 16, 8.8);
+      d.need(ls.length * 12 + 4);
+      d.r(M + 2, d.y + 4, 4, 4, C.gold);
+      ls.forEach((l, i) => d.t(M + 12, d.y + 9 + i * 12, l, 8.8));
+      d.y += ls.length * 12 + 4;
+    });
+
+    // =========================================================================
+    // HALAMAN 2: ANGGARAN
+    // =========================================================================
+    d.add();
+    pageHdr(d, 'Anggaran & Pengeluaran', label);
+
+    if (single && singleMonth) {
+      sec(d, 'Grafik Pengeluaran Harian', 2);
+      const dm = daysInYm(singleMonth);
+      const vals = Array.from({ length: dm }, (_, i) => sum(ex.filter(t => String(t.date || '').startsWith(singleMonth + '-' + p2(i + 1))), t => t.amount));
+      const vm = Math.max(1, ...vals), bw = (W - 2 * M) / dm, y0 = d.y + 82;
+      d.ln(M, y0, W - M, y0);
+      d.ln(M, y0 - 70, W - M, y0 - 70, '#e6efe9', .5);
+      d.t(M, y0 - 73, 'Puncak: ' + rp(Math.max(0, ...vals)), 7.5, 0, C.mu);
+      vals.forEach((v, i) => {
+        const h = v / vm * 68;
+        if (h > 0) d.r(M + i * bw + 1, y0 - h, Math.max(1, bw - 2), h, v === vm && v > 0 ? C.gold : C.g);
+        if (i === 0 || (i + 1) % 5 === 0 || i === dm - 1) d.t(M + i * bw + bw / 2, y0 + 10, String(i + 1), 7, 0, C.mu, 'c');
+      });
+      d.y = y0 + 20;
+    } else {
+      sec(d, 'Ringkasan Pengeluaran per Bulan', 2);
+      const mVals = months.map(m => ({ m, v: sum(ex.filter(t => String(t.date || '').startsWith(m)), t => t.amount) }));
+      const vm = Math.max(1, ...mVals.map(x => x.v)), bw = (W - 2 * M) / Math.max(1, mVals.length), y0 = d.y + 72;
+      d.ln(M, y0, W - M, y0);
+      mVals.forEach((x, i) => {
+        const h = x.v / vm * 62, bx = M + i * bw + bw * 0.15, bww = Math.max(3, bw * 0.7);
+        if (h > 0) d.r(bx, y0 - h, bww, h, x.v === vm ? C.gold : C.g);
+        if (mVals.length <= 12 || i % Math.ceil(mVals.length / 10) === 0 || i === mVals.length - 1) {
+          d.t(bx + bww / 2, y0 + 10, MN[+x.m.slice(5, 7) - 1].slice(0, 3) + x.m.slice(2, 4), 7, 0, C.mu, 'c');
+        }
+      });
+      d.y = y0 + 20;
+    }
+
+    // Ringkasan total anggaran
+    sec(d, 'Anggaran vs Realisasi (Urut % Tertinggi)', 6);
+    if (!bl.length) {
+      d.t(M, d.y + 10, 'Belum ada anggaran kategori pada periode ini.', 9.5, 0, C.mu);
+      d.y += 22;
+    } else {
+      d.r(M, d.y, W - 2 * M, 34, C.soft);
+      d.t(M + 10, d.y + 13, `Total anggaran: ${rp(totalBudgeted)}  ·  Terpakai: ${rp(totalLimitSpent)} (${fmtPctOver(totalLimitSpent, totalBudgeted)})`, 8.5, 1, C.gd);
+      d.t(M + 10, d.y + 26, `Sisa kategori belum habis: ${rp(remBudNotExhausted)}  ·  Melewati batas: ${overBud.length} kategori`, 8, 0, overBud.length ? C.red : C.mu);
+      d.y += 42;
+
+      const budHead = () => {
+        d.r(M, d.y, W - 2 * M, 18, C.soft);
+        [['Kategori', M + 6, 'l'], ['Anggaran', 292, 'r'], ['Terpakai', 376, 'r'], ['%', 420, 'r'], ['Progres', 432, 'l']].forEach(h => d.t(h[1], d.y + 12, h[0], 8, 1, C.mu, h[2]));
+        d.y += 18;
+      };
+      budHead();
+      blUsed.forEach((x, k) => {
+        if (d.y + 20 > H - 56) { d.add(); pageHdr(d, 'Anggaran & Pengeluaran (lanjutan)', label); budHead(); }
+        const col = x.sp > x.B ? C.red : x.pct >= .85 ? C.amb : C.g;
+        if (k % 2) d.r(M, d.y, W - 2 * M, 20, '#f6faf7');
+        d.t(M + 6, d.y + 13, cut(x.c.name, 190, 8.8), 8.8);
+        d.t(292, d.y + 13, rp(x.B), 8.5, 0, C.mu, 'r');
+        d.t(376, d.y + 13, rp(x.sp), 8.5, 1, C.tx, 'r');
+        d.t(420, d.y + 13, fmtPctOver(x.sp, x.B), 8.5, 1, col, 'r');
+        drawBarRow(d, 432, d.y + 7, 118, 6, x.pct, col, isCur ? timePct / 100 : null);
+        d.ln(M, d.y + 20, W - M, d.y + 20, C.bd, .5);
+        d.y += 20;
+      });
+      if (blZero.length) {
+        if (d.y + 24 > H - 56) { d.add(); pageHdr(d, 'Anggaran & Pengeluaran (lanjutan)', label); budHead(); }
+        const zTot = sum(blZero, x => x.B);
+        d.r(M, d.y, W - 2 * M, 22, '#f2f7f4');
+        d.t(M + 6, d.y + 14, cut(`${blZero.length} kategori 0% belum terpakai (${blZero.slice(0, 4).map(x => x.c.name).join(', ')}${blZero.length > 4 ? ', +' + (blZero.length - 4) + ' lainnya' : ''})`, 245, 8), 8, 0, C.mu);
+        d.t(292, d.y + 14, rp(zTot), 8.5, 1, C.mu, 'r');
+        d.t(376, d.y + 14, '-', 8.5, 0, C.mu, 'r');
+        d.t(420, d.y + 14, '0%', 8.5, 1, C.mu, 'r');
+        d.ln(M, d.y + 22, W - M, d.y + 22, C.bd, .6);
+        d.y += 24;
+      }
+    }
+
+    // Daftar kategori lewat anggaran (tampilkan semua tanpa memotong diam-diam)
+    if (overBud.length) {
+      d.need(40 + Math.min(overBud.length, 6) * 14);
+      sec(d, `Kategori Lewat Anggaran (${overBud.length})`, 14);
+      overBud.forEach(x => {
+        if (d.y + 14 > H - 56) { d.add(); pageHdr(d, 'Anggaran & Pengeluaran (lanjutan)', label); }
+        d.r(M + 2, d.y + 4, 4, 4, C.red);
+        d.t(M + 12, d.y + 9, cut(x.c.name, 200, 8.2), 8.2, 1, C.tx);
+        d.t(W - M - 8, d.y + 9, `${rp(x.sp)} / ${rp(x.B)} (${fmtPctOver(x.sp, x.B)}, lewat ${rp(x.sp - x.B)})`, 7.4, 0, C.red, 'r');
+        d.y += 14;
+      });
+      d.y += 6;
+    }
+
+    // Donut porsi pengeluaran kategori
+    const cats = catData(tx).filter(x => x.val > 0);
+    if (exT > 0 && cats.length) {
+      d.need(165);
+      sec(d, 'Porsi Pengeluaran per Kategori', 14);
+      const top5 = cats.slice(0, 5), rest = sum(cats.slice(5), x => x.val);
+      if (rest > 0) top5.push({ name: 'Lainnya', val: rest });
+      const cxx = M + 70, cyy = d.y + 68, R = 60, r0 = 34; let a = -Math.PI / 2;
       top5.forEach((x, i) => {
         const a2 = a + x.val / exT * 2 * Math.PI, pts = [[cxx, cyy]];
         for (let s = 0; s <= 24; s++) { const q = a + (a2 - a) * s / 24; pts.push([cxx + R * Math.cos(q), cyy + R * Math.sin(q)]); }
         d.poly(pts, RCOL[i % RCOL.length]); a = a2;
       });
       d.poly(Array.from({ length: 48 }, (_, s) => [cxx + r0 * Math.cos(s / 48 * 6.2832), cyy + r0 * Math.sin(s / 48 * 6.2832)]), C.wh);
-      d.t(cxx, cyy - 1, fmtHuman(exT), 11, 1, C.gd, 'c'); d.t(cxx, cyy + 11, 'total keluar', 7.5, 0, C.mu, 'c');
+      d.t(cxx, cyy - 1, fmtHuman(exT), 10, 1, C.gd, 'c');
+      d.t(cxx, cyy + 10, 'total keluar', 7, 0, C.mu, 'c');
       top5.forEach((x, i) => {
-        const y = d.y + 14 + i * 18, lx = M + 175;
-        d.r(lx, y - 8, 8, 8, RCOL[i % RCOL.length]); d.t(lx + 14, y, cut(x.name, 150, 9), 9);
-        d.t(W - M - 50, y, rp(x.val), 9, 1, C.tx, 'r'); d.t(W - M, y, Math.round(x.val / exT * 100) + '%', 9, 0, C.mu, 'r');
+        const y = d.y + 16 + i * 18, lx = M + 160;
+        d.r(lx, y - 8, 8, 8, RCOL[i % RCOL.length]);
+        d.t(lx + 14, y, cut(x.name, 160, 8.5), 8.5);
+        d.t(W - M - 48, y, rp(x.val), 8.4, 1, C.tx, 'r');
+        d.t(W - M - 6, y, Math.round(x.val / exT * 100) + '%', 8.2, 0, C.mu, 'r');
       });
-      d.y += 172;
+      d.y += 140;
     }
-    // harian (satu bulan)
-    if (single) {
-      d.need(130); sec(d, 'Pengeluaran Harian'); d.need(100);
-      const dm = daysInYm(per), vals = Array.from({ length: dm }, (_, i) => sum(ex.filter(t => t.date.startsWith(per + '-' + p2(i + 1))), t => t.amount));
-      const vm = Math.max(1, ...vals), bw = (W - 2 * M) / dm, y0 = d.y + 70;
-      d.ln(M, y0, W - M, y0);
-      vals.forEach((v, i) => { const h = v / vm * 60; d.r(M + i * bw + 1, y0 - h, Math.max(1, bw - 2), h, v === vm && v > 0 ? C.gold : C.g); if (i === 0 || (i + 1) % 5 === 0 || i === dm - 1) d.t(M + i * bw + bw / 2, y0 + 10, String(i + 1), 7.5, 0, C.mu, 'c'); });
-      d.y = y0 + 16;
-    }
-    // anggaran
-    const bl = S.categories.filter(c => (c.kind || 'expense') === 'expense' && c.type === 'limit').map(c => {
-      const B = sum(months, m => bud(c, m)), sp = sum(ex.filter(t => t.categoryId === c.id), t => t.amount); return { c, B, sp };
-    }).filter(x => x.B > 0).sort((a, b) => b.sp / b.B - a.sp / a.B);
-    sec(d, 'Anggaran vs Realisasi');
-    if (!bl.length) { d.t(M, d.y + 10, 'Belum ada anggaran kategori.', 10, 0, C.mu); d.y += 20; }
-    else {
-      const budHead = () => { d.r(M, d.y, W - 2 * M, 18, C.soft); [['Kategori', M + 6, 'l'], ['Anggaran', 290, 'r'], ['Terpakai', 372, 'r'], ['%', 410, 'r']].forEach(h => d.t(h[1], d.y + 12, h[0], 8, 1, C.mu, h[2])); d.y += 18; };
-      budHead();
-      bl.forEach((x, k) => {
-        if (d.y + 22 > H - 56) { d.add(); budHead(); }
-        const p = x.sp / x.B, col = p > 1 ? C.red : p >= .85 ? C.amb : C.g;
-        if (k % 2) d.r(M, d.y, W - 2 * M, 22, '#f6faf7');
-        d.t(M + 6, d.y + 14, cut(x.c.name, 190, 9), 9); d.t(290, d.y + 14, rp(x.B), 9, 0, C.mu, 'r'); d.t(372, d.y + 14, x.sp ? rp(x.sp) : '-', 9, 1, C.tx, 'r'); d.t(410, d.y + 14, Math.round(p * 100) + '%', 9, 1, col, 'r');
-        d.r(424, d.y + 8, 131, 7, '#e3ece6'); d.r(424, d.y + 8, 131 * Math.min(1, p), 7, col); d.ln(M, d.y + 22, W - M, d.y + 22, C.bd, .6); d.y += 22;
+
+    // =========================================================================
+    // HALAMAN 3: UANG ADA DI MANA
+    // =========================================================================
+    d.add();
+    pageHdr(d, 'Uang Ada di Mana', label);
+
+    // Kelompok berdasarkan pengaturan dompet (isWalletDaily) & jenis kantong (p.type), BUKAN dari nama
+    let balOperasional = 0, balTerkunci = 0, balTabungan = 0;
+    const walletRows = S.wallets.map(w => {
+      const dailyW = isWalletDaily(w);
+      const ps = S.pockets.filter(p => p.walletId === w.id);
+      const mb = mainBal(w);
+      const mbGroup = dailyW ? 'Operasional' : 'Tabungan';
+      if (dailyW) balOperasional += mb; else balTabungan += mb;
+      const pkRows = ps.map(p => {
+        const pGroup = p.type === 'saving' ? 'Tabungan'
+          : p.type === 'emergency' ? 'Terkunci/Komitmen'
+          : dailyW ? 'Operasional' : 'Terkunci/Komitmen';
+        if (pGroup === 'Operasional') balOperasional += p.balance;
+        else if (pGroup === 'Terkunci/Komitmen') balTerkunci += p.balance;
+        else balTabungan += p.balance;
+        const typeLbl = p.type === 'saving' ? 'Tabungan' : p.type === 'emergency' ? 'Dana darurat' : 'Pengeluaran';
+        return { p, pGroup, typeLbl };
       });
-    }
-    // dompet
-    sec(d, 'Saldo Dompet & Alokasi Sisa');
-    const walHead = () => { d.r(M, d.y, W - 2 * M, 18, C.soft); [['Dompet', M + 6, 'l'], ['Operasional', 300, 'r'], ['Kantong', 395, 'r'], ['Terkunci', 480, 'r'], ['Total', W - M, 'r']].forEach(h => d.t(h[1], d.y + 12, h[0], 8, 1, C.mu, h[2])); d.y += 18; };
-    walHead();
-    S.wallets.forEach((w, k) => {
-      if (d.y + 20 > H - 56) { d.add(); walHead(); }
-      const lk = locked(w.id), kt = sum(S.pockets.filter(p => p.walletId === w.id), p => p.balance) - lk;
-      if (k % 2) d.r(M, d.y, W - 2 * M, 20, '#f6faf7');
-      const mbW = mainBal(w);
-      d.t(M + 6, d.y + 13, cut(w.name, 170, 9.5), 9.5); d.t(300, d.y + 13, rpN(mbW), 9, 0, mbW < 0 ? C.red : C.tx, 'r'); d.t(395, d.y + 13, rpN(kt), 9, 0, C.tx, 'r');
-      d.t(480, d.y + 13, rpN(lk), 9, 0, C.tx, 'r'); d.t(W - M, d.y + 13, rpN(w.balance), 9.5, 1, w.balance < 0 ? C.red : C.tx, 'r'); d.ln(M, d.y + 20, W - M, d.y + 20, C.bd, .6); d.y += 20;
+      return { w, dailyW, mb, mbGroup, pkRows, pkSum: sum(ps, p => p.balance) };
     });
-    const activePlanTargets = (S.targets || []).filter(t => t.stage !== 'done');
-    sec(d, 'Evaluasi Kapasitas Target & Wishlist');
-    if (!activePlanTargets.length) { d.t(M, d.y + 10, 'Belum ada target atau wishlist aktif.', 10, 0, C.mu); d.y += 20; }
-    else activePlanTargets.forEach(wi => {
-      const wp = wishPocket(wi), cost = Number(wi.targetAmount) || 0, saved = Math.max(Number(wi.savedAmount) || 0, wp ? wp.balance : 0), pc = Math.min(100, Math.round(saved / Math.max(1, cost) * 100)), rem = Math.max(0, cost - saved);
-      const st = rem === 0 ? ['Siap dibeli', C.g]
-        : rem <= dayaBeli ? ['Layak dicicil', C.g]
-        : dayaBeli > 0 ? ['Tunda', C.amb]
-        : ['Tahan / Tunda', C.red];
-      const why = rem === 0 ? 'Alasan: tabungan ' + rp(saved) + ' sudah mencapai target. Bisa direalisasikan sekarang.'
-        : rem <= dayaBeli ? 'Alasan: sisa ' + rp(rem) + ' tertutup daya beli periode ini (' + rp(dayaBeli) + '). Bisa dicicil sekarang dan lunas periode ini.'
-        : dayaBeli > 0 ? 'Alasan: sisa ' + rp(rem) + ' lebih besar dari daya beli (' + rp(dayaBeli) + '), kurang ' + rp(rem - dayaBeli) + '. Lunas sekitar ' + Math.ceil(rem / dayaBeli) + ' periode, atau tambah daya beli ' + rp(rem - dayaBeli) + ' agar lunas periode ini.'
-        : 'Alasan: daya beli periode ini defisit ' + rp(-dayaBeli) + ' (pengeluaran dan tagihan melebihi pemasukan). Tahan pembelian sampai arus kas surplus.';
-      const wl = wrapTxt(why, W - 2 * M - 12, 8);
-      const top = (wp || saved > 0) ? 60 : 40, hCard = top + wl.length * 10 + 8;
-      d.need(hCard + 8);
-      d.t(M + 6, d.y + 13, cut(wi.title, 300, 9.5), 9.5, 1); d.t(W - M, d.y + 13, rp(cost), 9.5, 1, C.tx, 'r');
-      d.t(M + 6, d.y + 26, (wi.stage === 'target' ? 'Target Aktif' : 'Wishlist') + (wp ? '  ·  kantong ' + wp.icon + ' ' + wp.name : ''), 8, 0, C.mu);
-      if (wp || saved > 0) {
-        d.r(M + 6, d.y + 31, W - 2 * M - 12, 6, '#e3ece6'); d.r(M + 6, d.y + 31, (W - 2 * M - 12) * pc / 100, 6, pc >= 100 ? C.g : C.gold);
-        d.t(M + 6, d.y + 47, 'Tersimpan ' + rp(saved) + ' (' + pc + '%)  ·  ' + (saved > cost ? 'lebih ' + rp(saved - cost) + ' dari target' : 'sisa ' + rp(rem)), 8.5, 0, C.tx);
+    const bucketSum = balOperasional + balTerkunci + balTabungan;
+
+    // 3 kartu ringkasan kelompok
+    const bCards = [
+      ['Operasional', balOperasional, C.g, 'Dompet harian & kantong belanja'],
+      ['Terkunci / Komitmen', balTerkunci, C.amb, 'Kantong darurat & komitmen non-harian'],
+      ['Tabungan', balTabungan, C.gd, 'Dompet non-harian & kantong tabungan']
+    ];
+    bCards.forEach((k, i) => {
+      const x = M + i * (cw + 10);
+      d.r(x, d.y, cw, 54, C.soft); d.r(x, d.y, 3, 54, k[2]);
+      d.t(x + 10, d.y + 15, k[0], 8, 1, C.mu);
+      d.t(x + 10, d.y + 34, cut(rp(k[1]), cw - 16, 11.2, 1), 11.2, 1, k[1] < 0 ? C.red : k[2]);
+      d.t(x + 10, d.y + 47, cut(k[3], cw - 16, 6.6), 6.6, 0, C.mu);
+    });
+    d.y += 62;
+    d.t(M, d.y + 8, `Cek kecocokan: ${rp(balOperasional)} + ${rp(balTerkunci)} + ${rp(balTabungan)} = ${rp(bucketSum)} (Total dompet: ${rp(totalSaldo)})`, 7.8, 1, bucketSum === totalSaldo ? C.g : C.red);
+    d.y += 16;
+
+    // Rincian tiap dompet dan kantong
+    sec(d, 'Rincian Saldo Dompet & Tiap Kantong', 4);
+    const wHead = () => {
+      d.r(M, d.y, W - 2 * M, 18, C.soft);
+      [['Dompet / Kantong', M + 6, 'l'], ['Jenis / Pengaturan', 248, 'l'], ['Kelompok', 385, 'l'], ['Saldo', W - M - 4, 'r']].forEach(h => d.t(h[1], d.y + 12, h[0], 8, 1, C.mu, h[2]));
+      d.y += 18;
+    };
+    if (!walletRows.length) {
+      d.t(M, d.y + 10, 'Belum ada dompet.', 9.5, 0, C.mu); d.y += 20;
+    } else {
+      wHead();
+      walletRows.forEach(wr => {
+        if (d.y + 20 > H - 56) { d.add(); pageHdr(d, 'Uang Ada di Mana (lanjutan)', label); wHead(); }
+        d.r(M, d.y, W - 2 * M, 19, '#f1f7f3');
+        d.t(M + 6, d.y + 13, cut(wr.w.name, 190, 8.5, 1), 8.5, 1, C.gd);
+        d.t(248, d.y + 13, wr.dailyW ? 'Dompet (harian)' : 'Dompet (non-harian)', 7.6, 0, C.mu);
+        d.t(385, d.y + 13, wr.mbGroup, 7.6, 0, C.mu);
+        d.t(W - M - 10, d.y + 13, rpN(wr.w.balance), 8.2, 1, wr.w.balance < 0 ? C.red : C.gd, 'r');
+        d.ln(M, d.y + 19, W - M, d.y + 19, C.bd, .6);
+        d.y += 19;
+
+        // Baris saldo bebas dompet
+        if (d.y + 16 > H - 56) { d.add(); pageHdr(d, 'Uang Ada di Mana (lanjutan)', label); wHead(); }
+        d.t(M + 18, d.y + 11.5, 'Saldo bebas (di luar kantong)', 8, 0, C.tx);
+        d.t(248, d.y + 11.5, 'Utama', 7.5, 0, C.mu);
+        d.t(385, d.y + 11.5, wr.mbGroup, 7.5, 0, C.mu);
+        d.t(W - M - 4, d.y + 11.5, rpN(wr.mb), 8, 0, wr.mb < 0 ? C.red : C.tx, 'r');
+        d.ln(M + 14, d.y + 16, W - M, d.y + 16, '#e6efe9', .4);
+        d.y += 16;
+
+        // Baris tiap kantong
+        wr.pkRows.forEach(pr => {
+          if (d.y + 16 > H - 56) { d.add(); pageHdr(d, 'Uang Ada di Mana (lanjutan)', label); wHead(); }
+          d.t(M + 18, d.y + 11.5, cut('- ' + pr.p.name, 180, 8), 8, 0, C.tx);
+          d.t(248, d.y + 11.5, 'Kantong: ' + pr.typeLbl, 7.5, 0, C.mu);
+          d.t(385, d.y + 11.5, pr.pGroup, 7.5, 0, C.mu);
+          d.t(W - M - 4, d.y + 11.5, rpN(pr.p.balance), 8, 0, pr.p.balance < 0 ? C.red : C.tx, 'r');
+          d.ln(M + 14, d.y + 16, W - M, d.y + 16, '#e6efe9', .4);
+          d.y += 16;
+        });
+      });
+      if (d.y + 20 > H - 56) { d.add(); pageHdr(d, 'Uang Ada di Mana (lanjutan)', label); wHead(); }
+      d.r(M, d.y, W - 2 * M, 19, C.soft);
+      d.t(M + 6, d.y + 13, 'TOTAL SELURUH DOMPET & KANTONG', 8.3, 1, C.gd);
+      d.t(W - M - 8, d.y + 13, rpN(totalSaldo), 8.5, 1, totalSaldo < 0 ? C.red : C.gd, 'r');
+      d.y += 28;
+    }
+
+    // Pemasukan per kategori
+    const incMap = new Map();
+    incTx.forEach(t => {
+      const c = S.categories.find(x => x.id === t.categoryId);
+      const name = c ? c.name : 'Tanpa kategori';
+      incMap.set(name, (incMap.get(name) || 0) + t.amount);
+    });
+    const incRows = [...incMap.entries()].map(([name, val]) => ({ name, val })).sort((a, b) => b.val - a.val);
+    sec(d, 'Pemasukan per Kategori', 12);
+    if (!incRows.length) {
+      d.t(M, d.y + 10, 'Belum ada pemasukan pada periode ini.', 9, 0, C.mu); d.y += 20;
+    } else {
+      incRows.forEach((x, k) => {
+        if (d.y + 17 > H - 56) { d.add(); pageHdr(d, 'Uang Ada di Mana (lanjutan)', label); }
+        if (k % 2) d.r(M, d.y, W - 2 * M, 17, '#f6faf7');
+        d.t(M + 6, d.y + 12, cut(x.name, 260, 8.5), 8.5);
+        d.t(W - M - 48, d.y + 12, rp(x.val), 8.4, 1, C.g, 'r');
+        d.t(W - M - 8, d.y + 12, inc > 0 ? Math.round(x.val / inc * 100) + '%' : '-', 8, 0, C.mu, 'r');
+        d.ln(M, d.y + 17, W - M, d.y + 17, '#e6efe9', .4);
+        d.y += 17;
+      });
+      d.y += 6;
+    }
+
+    // Ringkasan transfer antar dompet (tidak dihitung pemasukan/pengeluaran)
+    const trMap = new Map();
+    trTx.forEach(t => {
+      const fw = S.wallets.find(w => w.id === t.walletId);
+      const twW = S.wallets.find(w => w.id === t.toWalletId);
+      const key = `${fw ? fw.name : '-'} -> ${twW ? twW.name : '-'}`;
+      const cur = trMap.get(key) || { key, amt: 0, n: 0 };
+      cur.amt += t.amount; cur.n++;
+      trMap.set(key, cur);
+    });
+    const trRows = [...trMap.values()].sort((a, b) => b.amt - a.amt);
+    const trTotal = sum(trTx, t => t.amount);
+    sec(d, 'Ringkasan Transfer Antar Dompet', 14);
+    d.t(M, d.y + 8, 'Catatan: transfer hanya memindahkan saldo dan tidak dihitung sebagai pemasukan atau pengeluaran.', 7.6, 0, C.mu);
+    d.y += 15;
+    if (!trRows.length) {
+      d.t(M, d.y + 8, 'Tidak ada transfer antar dompet pada periode ini.', 9, 0, C.mu); d.y += 18;
+    } else {
+      trRows.forEach((x, k) => {
+        if (d.y + 17 > H - 56) { d.add(); pageHdr(d, 'Uang Ada di Mana (lanjutan)', label); }
+        if (k % 2) d.r(M, d.y, W - 2 * M, 17, '#f6faf7');
+        d.t(M + 6, d.y + 12, cut(x.key, 290, 8.2), 8.2);
+        d.t(W - M - 94, d.y + 12, x.n + 'x', 7.8, 0, C.mu, 'r');
+        d.t(W - M - 8, d.y + 12, rp(x.amt), 8.3, 1, C.tx, 'r');
+        d.ln(M, d.y + 17, W - M, d.y + 17, '#e6efe9', .4);
+        d.y += 17;
+      });
+      d.t(W - M - 10, d.y + 12, `Total dipindahkan: ${rp(trTotal)} (${trTx.length} transaksi)`, 7.4, 0, C.gd, 'r');
+      d.y += 18;
+    }
+
+    // =========================================================================
+    // HALAMAN 4: TARGET & AKSI
+    // =========================================================================
+    d.add();
+    pageHdr(d, 'Target & Rencana Aksi', label);
+
+    // Kotak rumus dana untuk target
+    const activeTargets = (S.targets || []).filter(t => t.stage !== 'done');
+    const tpBoxH = billCoveredByBudget > 0 ? 64 : 52;
+    d.r(M, d.y, W - 2 * M, tpBoxH, C.soft);
+    d.r(M, d.y, 4, tpBoxH, targetPool > 0 ? C.g : C.red);
+    d.t(M + 12, d.y + 15, isCur ? 'Perkiraan Dana untuk Target (Bulan Berjalan)' : 'Arus Kas Tersedia untuk Target (Periode Ini)', 9, 1, C.gd);
+    if (isCur) {
+      d.t(M + 12, d.y + 29, `Daya beli (${rp(dayaBeli)}) - sisa anggaran belum habis (${rp(remBudNotExhausted)}${billCoveredByBudget > 0 ? ` - ${rp(billCoveredByBudget)} tagihan sudah di anggaran` : ''})`, 8, 0, C.tx);
+      d.t(M + 12, d.y + 43, `= Perkiraan dana untuk target: ${targetPool > 0 ? rp(targetPool) : rp(targetPool) + ' (belum bisa diperkirakan)'}`, 9, 1, targetPool > 0 ? C.g : C.red);
+      if (billCoveredByBudget > 0) {
+        d.t(M + 12, d.y + 55, 'Tagihan rutin yang sudah termasuk dalam kategori berbatas tidak dikurangi dua kali.', 7.2, 0, C.mu);
       }
-      { const pw = tw(st[0], 8, 1) + 16; d.r(W - M - pw, d.y + ((wp || saved > 0) ? 47 : 26) - 9, pw, 14, TINT[st[1]] || '#eef2ef'); d.t(W - M - pw / 2, d.y + ((wp || saved > 0) ? 47 : 26) + 1, st[0], 8, 1, st[1], 'c'); }
-      wl.forEach((l, i) => d.t(M + 6, d.y + top + i * 10, l, 8, 0, C.tx));
-      d.ln(M, d.y + hCard, W - M, d.y + hCard, C.bd, .6); d.y += hCard + 4;
-    });
-    if (activePlanTargets.length) {
-      const KET = [
-        ['Siap dibeli', C.g, 'Tabungan sudah mencapai target. Bisa direalisasikan sekarang.'],
-        ['Layak dicicil', C.g, 'Sisa harga tertutup daya beli periode ini. Aman mulai menabung.'],
-        ['Tunda', C.amb, 'Daya beli positif, belum cukup untuk sisa. Tunggu tabungan atau surplus naik.'],
-        ['Tahan / Tunda', C.red, 'Daya beli negatif: pengeluaran dan tagihan melebihi pemasukan. Tahan dulu.']
-      ];
-      const NOTE = 'Daya beli nyata = selisih bersih dikurangi tagihan rutin yang belum dibayar. Sisa = target dikurangi tabungan terkumpul.';
-      const wrapT = (s, w, z) => { const ls = []; let line = ''; s.split(' ').forEach(x => { if (tw(line + ' ' + x, z) > w) { ls.push(line); line = x; } else line = line ? line + ' ' + x : x; }); ls.push(line); return ls; };
-      const rows = KET.map(k => ({ k, ls: wrapT(k[2], W - 2 * M - 140, 8.5) }));
-      const notes = wrapT(NOTE, W - 2 * M - 20, 8);
-      const hBox = 14 + sum(rows, r => Math.max(1, r.ls.length) * 11 + 5) + 4 + notes.length * 10 + 8;
-      d.need(hBox + 60);
-      sec(d, 'Keterangan Status Target & Wishlist');
-      d.r(M, d.y, W - 2 * M, hBox, C.soft);
-      let y = d.y + 14;
-      rows.forEach(({ k, ls }) => {
-        d.r(M + 10, y - 7, 8, 8, k[1]); d.t(M + 24, y, k[0], 8.5, 1, k[1]);
-        ls.forEach((l, i) => d.t(M + 130, y + i * 11, l, 8.5)); y += Math.max(1, ls.length) * 11 + 5;
-      });
-      notes.forEach((l, i) => d.t(M + 10, y + 6 + i * 10, l, 8, 0, C.mu));
-      d.y += hBox + 6;
+    } else {
+      d.t(M + 12, d.y + 29, `Selisih bersih periode ini: ${rp(targetPool)}`, 8.2, 0, C.tx);
+      d.t(M + 12, d.y + 43, targetPool > 0 ? `Gunakan sebagai patokan kasar (${rp(targetPool)}/periode).` : 'Dana nol/negatif: estimasi belum bisa diperkirakan.', 8, 1, targetPool > 0 ? C.g : C.red);
     }
-    // analisis
-    const out = [], c0 = cats[0], prevYm = single ? shiftYm(per, -1) : null;
-    const prev = prevYm ? sum(S.transactions.filter(t => t.type === 'expense' && t.date.startsWith(prevYm)), t => t.amount) : 0;
-    const compPrev = (single && per === cm && prev > 0) ? prev * (days / Math.max(1, daysInYm(prevYm))) : prev;
-    if (single && compPrev > 0) { const q = Math.round((exT - compPrev) / compPrev * 100); out.push(`Pengeluaran ${mlab(per)} sebesar ${rp(exT)}, ${q >= 0 ? 'naik' : 'turun'} ${Math.abs(q)}% dibanding ${per === cm ? `laju ${days} hari pertama bulan lalu (${rp(Math.round(compPrev))})` : `bulan sebelumnya (${rp(prev)})`}.`); }
-    else out.push(`Total pengeluaran pada periode ini ${rp(exT)} dari pemasukan ${rp(inc)}.`);
-    if (c0) out.push(`Kategori terbesar adalah ${c0.name} sebesar ${rp(c0.val)} (${Math.round(c0.val / exT * 100)}% dari seluruh pengeluaran).`);
-    if (sr !== null) out.push(sr >= 20 ? `Rasio tabungan ${sr}% tergolong sehat (di atas 20%).` : sr >= 0 ? `Rasio tabungan ${sr}% masih di bawah target ideal 20%.` : `Pengeluaran melebihi pemasukan (defisit ${rp(-net)}). Perlu penyesuaian.`);
-    const ov = bl.filter(x => x.sp > x.B).map(x => x.c.name);
-    out.push(ov.length ? `Kategori melewati anggaran: ${ov.slice(0, 5).join(', ')}.` : 'Tidak ada kategori yang melewati anggaran.');
-    const big = ex.slice().sort((a, b) => b.amount - a.amount)[0];
-    if (big) out.push(`Pengeluaran tunggal terbesar: ${big.title} (${rp(big.amount)}) pada ${big.date.slice(0, 10)}.`);
-    if (per === cm && exT > 0) out.push(`Dengan laju saat ini, proyeksi pengeluaran akhir bulan sekitar ${rp(Math.round(exT / days * daysInYm(cm)))}.`);
-    activePlanTargets.forEach(wi => {
-      const wp = wishPocket(wi), cost = Number(wi.targetAmount) || 0, saved = Math.max(Number(wi.savedAmount) || 0, wp ? wp.balance : 0);
-      if (saved <= 0) return;
-      const rem = Math.max(0, cost - saved), pc = Math.min(100, Math.round(saved / Math.max(1, cost) * 100));
-      out.push(saved > cost ? `Tabungan target "${wi.title}": ${rp(saved)} dari ${rp(cost)} (${pc}%), sudah melebihi target ${rp(saved - cost)}.` : `Tabungan target "${wi.title}": ${rp(saved)} dari ${rp(cost)} (${pc}%), sisa ${rp(rem)}.`);
-      if (rem > 0 && dayaBeli > 0) out.push(`Jika daya beli ${rp(dayaBeli)} per periode ini konsisten, sisa "${wi.title}" bisa tertutup sekitar ${Math.ceil(rem / dayaBeli)} periode. Ini estimasi kasar, bukan jaminan.`);
+    d.y += tpBoxH + 8;
+
+    // Alokasi berurutan (waterfall) mengikuti urutan target di aplikasi
+    sec(d, 'Alokasi Target Berurutan (Waterfall)', 4);
+    d.t(M, d.y + 7, 'Asumsi: dana dialokasikan berurutan sesuai urutan target di aplikasi; dana yang sudah dipakai tidak dipakai ulang.', 7.5, 0, C.mu);
+    d.y += 14;
+
+    let availPool = Math.max(0, targetPool), cumRem = 0;
+    const targetResults = [];
+    if (!activeTargets.length) {
+      d.t(M, d.y + 10, 'Belum ada target atau wishlist aktif.', 9.5, 0, C.mu); d.y += 20;
+    } else {
+      const tHead = () => {
+        d.r(M, d.y, W - 2 * M, 18, C.soft);
+        [['Target', M + 6, 'l'], ['Sisa Target', 278, 'r'], ['Alokasi Ini', 364, 'r'], ['Est. Lunas', 442, 'r'], ['Status', W - M - 8, 'r']].forEach(h => d.t(h[1], d.y + 12, h[0], 7.6, 1, C.mu, h[2]));
+        d.y += 18;
+      };
+      tHead();
+      activeTargets.forEach((wi, idx) => {
+        if (d.y + 30 > H - 56) { d.add(); pageHdr(d, 'Target & Rencana Aksi (lanjutan)', label); tHead(); }
+        const wp = wishPocket(wi);
+        const cost = Math.max(0, Number(wi.targetAmount) || 0);
+        const saved = Math.max(Number(wi.savedAmount) || 0, wp ? wp.balance : 0);
+        const rem = Math.max(0, cost - saved);
+        let alloc = 0, estTxt = 'belum bisa diperkirakan', estMonths = null, stTxt = 'Tahan', stCol = C.red;
+
+        if (rem === 0) {
+          stTxt = 'Siap'; stCol = C.g; estTxt = 'Siap sekarang'; estMonths = 0;
+        } else if (targetPool > 0) {
+          alloc = Math.min(rem, availPool);
+          availPool -= alloc;
+          cumRem += rem;
+          estMonths = Math.ceil(cumRem / targetPool);
+          estTxt = estMonths === 1 ? '1 bln' : `${estMonths} bln`;
+          if (alloc >= rem) { stTxt = 'Terpenuhi'; stCol = C.g; }
+          else if (alloc > 0) { stTxt = 'Bertahap'; stCol = C.amb; }
+          else { stTxt = 'Antre'; stCol = C.mu; }
+        }
+        targetResults.push({ title: wi.title, rem, alloc, estMonths, stTxt });
+        if (idx % 2) d.r(M, d.y, W - 2 * M, 28, '#f6faf7');
+        d.t(M + 6, d.y + 12, cut(`${idx + 1}. ${wi.title}`, 195, 8.3, 1), 8.3, 1, C.tx);
+        d.t(M + 6, d.y + 22, cut(`${wi.stage === 'target' ? 'Target' : 'Wishlist'} · tersimpan ${rp(saved)} / ${rp(cost)}${wp ? ' (' + wp.name + ')' : ''}`, 205, 6.8), 6.8, 0, C.mu);
+        d.t(278, d.y + 16, rem > 0 ? rp(rem) : '-', 8, 0, C.tx, 'r');
+        d.t(364, d.y + 16, alloc > 0 ? rp(alloc) : '-', 8, 1, alloc > 0 ? C.g : C.mu, 'r');
+        d.t(442, d.y + 16, estTxt, 7.5, 0, estMonths === null ? C.red : C.tx, 'r');
+        d.t(W - M - 8, d.y + 16, stTxt, 7.5, 1, stCol, 'r');
+        d.ln(M, d.y + 28, W - M, d.y + 28, C.bd, .5);
+        d.y += 28;
+      });
+      if (targetPool > 0 && availPool > 0) {
+        d.t(M + 6, d.y + 11, `Sisa dana target belum teralokasi: ${rp(availPool)}`, 8, 1, C.g);
+        d.y += 16;
+      }
+    }
+
+    // 10 pengeluaran terbesar
+    d.need(Math.min(10, Math.max(1, ex.length)) * 16 + 50);
+    sec(d, '10 Pengeluaran Terbesar', 10);
+    const top10 = ex.slice().sort((a, b) => b.amount - a.amount).slice(0, 10);
+    if (!top10.length) {
+      d.t(M + 6, d.y + 12, 'Belum ada pengeluaran pada periode ini.', 9, 0, C.mu); d.y += 18;
+    } else {
+      top10.forEach((t, i) => {
+        if (d.y + 16 > H - 56) { d.add(); pageHdr(d, 'Target & Rencana Aksi (lanjutan)', label); }
+        const c = S.categories.find(x => x.id === t.categoryId);
+        if (i % 2) d.r(M, d.y, W - 2 * M, 16, '#f6faf7');
+        d.t(M + 6, d.y + 11.5, String(t.date || '').slice(0, 10), 7.8, 0, C.mu);
+        d.t(M + 70, d.y + 11.5, cut(t.title, 195, 8.2), 8.2);
+        d.t(316, d.y + 11.5, cut(c ? c.name : '-', 130, 7.8), 7.8, 0, C.mu);
+        d.t(W - M - 8, d.y + 11.5, rp(t.amount), 8.2, 1, C.tx, 'r');
+        d.ln(M, d.y + 16, W - M, d.y + 16, '#e6efe9', .4);
+        d.y += 16;
+      });
+      d.y += 6;
+    }
+
+    // 2–3 tindakan konkret
+    const actions = [];
+    if (overBud.length) {
+      const worst = overBud.slice().sort((a, b) => (b.sp - b.B) - (a.sp - a.B))[0];
+      const remList = overBud.length > 1 ? ` (+${overBud.length - 1} pos lain lewat batas)` : '';
+      actions.push(`Hentikan atau kurangi pos ${worst.c.name} — sudah lewat ${rp(worst.sp - worst.B)} dari anggaran${remList}.`);
+    }
+    if (targetPool <= 0 && hasActivity) {
+      actions.push(`Tahan dulu target baru dan sisihkan kembali arus kas sampai dana target positif (saat ini ${rp(targetPool)}).`);
+    } else if (isCur && sf && sf.todayRemaining < 0) {
+      actions.push(`Rem belanja harian mulai besok ke maks. ${rp(sf.tomorrowPerDay)}/hari agar batas minggu ini (${rp(sf.weekLimit)}) tetap aman.`);
+    } else if (activeTargets.length && targetResults.some(x => x.alloc > 0)) {
+      const firstAlloc = targetResults.find(x => x.alloc > 0);
+      actions.push(`Pindahkan ${rp(firstAlloc.alloc)} ke kantong target "${firstAlloc.title}" agar rencana waterfall berjalan sesuai estimasi.`);
+    }
+    if (cats[0] && (net < 0 || overBud.length || (sr !== null && sr < 20))) {
+      actions.push(`Pangkas ${cats[0].name} sebesar 10% untuk menambah ruang kas sekitar ${rp(Math.round(cats[0].val * 0.1))}.`);
+    }
+    if (actions.length < 2) {
+      if (isCur && sf) actions.push(`Jaga belanja harian di bawah ${rp(sf.dailyAllow)}/hari selama ${sf.weekDaysLeft} hari tersisa minggu ini.`);
+      else if (inc > 0 && sr !== null) actions.push(`Pertahankan rasio tabungan minimal 20% (periode ini ${sr}%) untuk mempercepat target.`);
+      else actions.push('Catat pemasukan dan pengeluaran secara rutin agar analisis laporan makin akurat.');
+    }
+    if (actions.length < 2) {
+      actions.push('Tinjau kembali anggaran kategori 0% dan sesuaikan bila tidak diperlukan bulan depan.');
+    }
+    const finalActions = actions.slice(0, 3);
+    const wrappedActions = finalActions.map(s => wrapTxt(s, W - 2 * M - 26, 9));
+    d.need(sum(wrappedActions, ls => ls.length * 13 + 8) + 46);
+    sec(d, 'Tindakan Konkret', 14);
+    wrappedActions.forEach((ls, i) => {
+      d.r(M, d.y + 1, 14, 14, C.gd);
+      d.t(M + 7, d.y + 11.5, String(i + 1), 8, 1, C.wh, 'c');
+      ls.forEach((l, j) => d.t(M + 22, d.y + 11 + j * 13, l, 9, 0, C.tx));
+      d.y += ls.length * 13 + 7;
     });
-    if (c0 && (net < 0 || ov.length)) out.push(`Saran: turunkan kategori ${c0.name} sebesar 10% untuk menghemat sekitar ${rp(Math.round(c0.val * .1))}.`);
-    const wrapped = out.map(s => {
-      const words = s.split(' '); let line = '', ls = [];
-      words.forEach(w => { if (tw(line + ' ' + w, 9.5) > W - 2 * M - 16) { ls.push(line); line = w; } else line = line ? line + ' ' + w : w; }); ls.push(line);
-      return ls;
-    });
-    d.need(sum(wrapped, ls => ls.length * 13 + 6) + 60); // judul + seluruh poin harus muat di satu halaman
-    sec(d, 'Analisis Otomatis');
-    wrapped.forEach(ls => {
-      d.r(M + 2, d.y + 5, 4, 4, C.gold);
-      ls.forEach((l, i) => d.t(M + 14, d.y + 11 + i * 13, l, 9.5)); d.y += ls.length * 13 + 5;
-    });
-    // transaksi terbesar
-    d.need(Math.min(10, ex.length) * 16 + 60); sec(d, '10 Pengeluaran Terbesar');
-    ex.slice().sort((a, b) => b.amount - a.amount).slice(0, 10).forEach(t => {
-      d.need(16); const c = S.categories.find(x => x.id === t.categoryId);
-      d.t(M + 6, d.y + 12, t.date.slice(0, 10), 8.5, 0, C.mu); d.t(M + 76, d.y + 12, cut(t.title, 190, 9), 9); d.t(312, d.y + 12, cut(c ? c.name : '-', 150, 8.5), 8.5, 0, C.mu);
-      d.t(W - M, d.y + 12, rp(t.amount), 9, 1, C.tx, 'r'); d.ln(M, d.y + 15, W - M, d.y + 15, '#e6efe9', .4); d.y += 16;
-    });
-    if (!ex.length) d.t(M + 6, d.y + 12, 'Belum ada pengeluaran.', 9.5, 0, C.mu);
-    return { bytes: d.build(), name: 'Laporan-Keuangan-' + (per === 'all' ? 'semua' : per) + '.pdf' };
+
+    const meta = {
+      per, isCur, label, pages: d.p.length,
+      inc, exT, net, sr, totalSaldo,
+      balDelta, balDeltaReason,
+      totalBudgeted, totalLimitSpent, remBudNotExhausted,
+      overBudCount: overBud.length, overBudNames: overBud.map(x => x.c.name),
+      zeroBudCount: blZero.length,
+      billsLeft, dayaBeli, billCoveredByBudget, targetPool,
+      statusLbl, timePct, budPct, cmpText,
+      balOperasional, balTerkunci, balTabungan, bucketSum,
+      targetResults, actions: finalActions
+    };
+    return { bytes: d.build(), name: 'Laporan-Keuangan-' + (per === 'all' ? 'semua' : per) + '.pdf', meta };
   }
+
 
   const isNativeCap = () => !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
   const bytesToBase64 = bytes => {
@@ -6523,6 +7021,7 @@ function rollReveal(el) {
       if (!/cancel/i.test(msg)) toast('Gagal membagikan PDF');
     }
   };
+  window.__genReport = report;
   const make = () => report(($('#rpper') || {}).value || ymOf());
   const blobOf = r => new Blob([r.bytes], { type: 'application/pdf' });
   ACT.pdfdl = () => {
@@ -6545,7 +7044,7 @@ function rollReveal(el) {
     const ms = [...new Set(S.transactions.map(t => t.date.slice(0, 7)))].sort().reverse();
     if (!ms.includes(ymOf())) ms.unshift(ymOf());
     const cur = (typeof MF === 'string' && ms.includes(MF)) ? MF : ymOf();
-    info('Laporan Keuangan (PDF)', `<div class="sm">Laporan lengkap: ringkasan, tren 6 bulan, grafik kategori, anggaran vs realisasi, saldo dompet, dan analisis otomatis. Dibuat di perangkat ini tanpa internet.</div>
+    info('Laporan Keuangan (PDF)', `<div class="sm">4 halaman ringkas: (1) Ringkasan &amp; status, (2) Anggaran &amp; pengeluaran harian, (3) Sebaran dompet, kantong, pemasukan &amp; transfer, (4) Target waterfall, 10 pengeluaran terbesar &amp; tindakan konkret. Dibuat di perangkat tanpa internet.</div>
       <label class="sm" style="display:block;margin-top:12px">Periode</label>
       <select id="rpper">${ms.map(m => `<option value="${m}"${m === cur ? ' selected' : ''}>${mlab(m)}</option>`).join('')}<option value="3m">3 bulan terakhir</option><option value="all">Semua waktu</option></select>
       <div class="row nw" style="margin-top:14px;gap:8px"><button type="button" class="b p" style="flex:1" data-a="pdfdl">Unduh PDF</button><button type="button" class="b" style="flex:1" data-a="pdfop">Buka</button></div>`);

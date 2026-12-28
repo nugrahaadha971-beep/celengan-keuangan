@@ -670,3 +670,252 @@ test('Capacitor native guards skip SW, share PDF via Filesystem+Share, and handl
   assert.ok(shareCall && shareCall.url === 'file:///cache/' + fsCall.path);
 });
 
+function decodePdf(bytes) {
+  return Buffer.from(bytes).toString('latin1');
+}
+
+function assertValidPdf(bytes, expectedMinPages = 4) {
+  const txt = decodePdf(bytes);
+  assert.ok(txt.startsWith('%PDF-1.4\n'), 'PDF must start with %PDF-1.4');
+  assert.ok(txt.trimEnd().endsWith('%%EOF'), 'PDF must end with %%EOF');
+  assert.equal(/NaN|undefined/.test(txt), false, 'PDF stream must not contain NaN or undefined');
+  const m = txt.match(/\/Count (\d+)/);
+  assert.ok(m, 'PDF must declare page /Count');
+  const count = Number(m[1]);
+  assert.ok(count >= expectedMinPages, `Expected at least ${expectedMinPages} pages, got ${count}`);
+  // Verify every stream's /Length matches actual stream byte count
+  const re = /<<\/Length (\d+)>>\nstream\n([\s\S]*?)\nendstream/g;
+  let sm, streams = 0;
+  while ((sm = re.exec(txt)) !== null) {
+    assert.equal(Number(sm[1]), sm[2].length, `Stream ${streams + 1} length mismatch`);
+    streams++;
+  }
+  assert.equal(streams, count, 'Number of content streams must equal /Count');
+  // Verify footer Halaman i/count appears on every page
+  for (let i = 1; i <= count; i++) {
+    assert.ok(txt.includes(`(Halaman ${i}/${count})`), `Missing footer Halaman ${i}/${count}`);
+  }
+  return { txt, count };
+}
+
+test('PDF report: Dec 2026 reference scenario fixes Bug #1 (no "naik 0%") and Bug #2 (Hiburan >100%) and matches target pool', () => {
+  const { ctx, run } = loadAppContext({ fakeNow: '2026-12-28T10:00:00' });
+  const S = run('S');
+  // Misleading names to prove classification uses flags, NOT names
+  S.wallets = [
+    { id: 'w1', name: 'Tabungan Palsu Harian', type: 'Tunai', icon: '💵', balance: 5000000, daily: true },
+    { id: 'w2', name: 'Dompet Belanja Terkunci', type: 'Bank', icon: '🏦', balance: 3000000, daily: false }
+  ];
+  S.pockets = [
+    { id: 'p1', walletId: 'w1', name: 'Jajan Mingguan', icon: '🍜', type: 'spending', balance: 400000 },
+    { id: 'p2', walletId: 'w1', name: 'Darurat', icon: '🛡️', type: 'emergency', balance: 1500000 },
+    { id: 'p3', walletId: 'w1', name: 'Dana Liburan', icon: '✈️', type: 'saving', balance: 1000000 },
+    { id: 'p4', walletId: 'w2', name: 'Komitmen Pajak', icon: '🧾', type: 'spending', balance: 600000 }
+  ];
+  // Categories totaling 11.185.000 budget
+  S.categories = [
+    { id: 'c_mkn', name: 'Makan & Minum', icon: '🍽️', kind: 'expense', type: 'limit', budget: 4000000 },
+    { id: 'c_hib', name: 'Hiburan', icon: '🎮', kind: 'expense', type: 'limit', budget: 170000 }, // 170.340 -> >100%
+    { id: 'c_ov1', name: 'Over1', icon: 'a', kind: 'expense', type: 'limit', budget: 100000 },
+    { id: 'c_ov2', name: 'Over2', icon: 'a', kind: 'expense', type: 'limit', budget: 100000 },
+    { id: 'c_ov3', name: 'Over3', icon: 'a', kind: 'expense', type: 'limit', budget: 100000 },
+    { id: 'c_ov4', name: 'Over4', icon: 'a', kind: 'expense', type: 'limit', budget: 100000 },
+    { id: 'c_ov5', name: 'Over5', icon: 'a', kind: 'expense', type: 'limit', budget: 100000 },
+    { id: 'c_ov6', name: 'Over6', icon: 'a', kind: 'expense', type: 'limit', budget: 100000 },
+    { id: 'c_rem', name: 'Sisa Besar', icon: '🏠', kind: 'expense', type: 'limit', budget: 5415000 },
+    { id: 'c_zero', name: 'Belum Dipakai', icon: '🧰', kind: 'expense', type: 'limit', budget: 1000000 },
+    { id: 'c_adm', name: 'Biaya Admin', icon: '🏦', kind: 'expense', type: 'tracking', budget: 0 },
+    { id: 'i_gaji', name: 'Gaji', icon: '💼', kind: 'income', type: 'tracking', budget: 0 }
+  ];
+  // Total budgeted = 4.000.000 + 170.000 + 600.000 + 5.415.000 + 1.000.000 = 11.185.000
+  // Over amounts: Hiburan +340, Over1..6 each +100.000 => total over = 600.340
+  // Spent in Makan = 3.418.825 (rem 581.175); Sisa Besar = 4.000.000 (rem 1.415.000); Belum Dipakai = 0 (rem 1.000.000)
+  // Wait: sum of rem not exhausted = 581.175 + 1.415.000 + 1.000.000 = 2.996.175!
+  // Total spent = 3.418.825 + 170.340 + 6*(200.000) + 4.000.000 = 8.789.165; add tracking 6.046 = 8.795.211!
+  // Nov 2026 (30 days): to get prorata at 28/30 = 8.832.566 -> Nov total = 8832566 * 30 / 28 = 9.463.464
+  S.transactions = [
+    { id: 'n1', type: 'expense', title: 'Nov', amount: 9463464, date: '2026-11-15T10:00', categoryId: 'c_mkn', walletId: 'w1' },
+    { id: 'i1', type: 'income', title: 'Gaji Des', amount: 13088426, date: '2026-12-01T08:00', categoryId: 'i_gaji', walletId: 'w1' },
+    { id: 'tr1', type: 'transfer', title: 'Pindah ke tabungan', amount: 2500000, date: '2026-12-02T09:00', walletId: 'w1', toWalletId: 'w2' },
+    { id: 'e1', type: 'expense', title: 'Makan', amount: 3418825, date: '2026-12-10T12:00', categoryId: 'c_mkn', walletId: 'w1' },
+    { id: 'e2', type: 'expense', title: 'Hiburan Game', amount: 170340, date: '2026-12-12T12:00', categoryId: 'c_hib', walletId: 'w1' },
+    { id: 'e3', type: 'expense', title: 'Over 1', amount: 200000, date: '2026-12-13T12:00', categoryId: 'c_ov1', walletId: 'w1' },
+    { id: 'e4', type: 'expense', title: 'Over 2', amount: 200000, date: '2026-12-14T12:00', categoryId: 'c_ov2', walletId: 'w1' },
+    { id: 'e5', type: 'expense', title: 'Over 3', amount: 200000, date: '2026-12-15T12:00', categoryId: 'c_ov3', walletId: 'w1' },
+    { id: 'e6', type: 'expense', title: 'Over 4', amount: 200000, date: '2026-12-16T12:00', categoryId: 'c_ov4', walletId: 'w1' },
+    { id: 'e7', type: 'expense', title: 'Over 5', amount: 200000, date: '2026-12-17T12:00', categoryId: 'c_ov5', walletId: 'w1' },
+    { id: 'e8', type: 'expense', title: 'Over 6', amount: 200000, date: '2026-12-18T12:00', categoryId: 'c_ov6', walletId: 'w1' },
+    { id: 'e9', type: 'expense', title: 'Kebutuhan', amount: 4000000, date: '2026-12-20T12:00', categoryId: 'c_rem', walletId: 'w1' },
+    { id: 'e10', type: 'expense', title: 'Admin Transfer', amount: 6046, date: '2026-12-21T12:00', categoryId: 'c_adm', walletId: 'w1' }
+  ];
+  S.schedules = [
+    { id: 'sc1', title: 'Biaya Admin Bank', type: 'expense', amount: 17000, active: true, nextDate: '2026-12-31', categoryId: 'c_adm' }
+  ];
+  S.targets = [
+    { id: 't1', title: 'Target 1', targetAmount: 800000, savedAmount: 0, stage: 'target' },
+    { id: 't2', title: 'Target 2', targetAmount: 1000000, savedAmount: 0, stage: 'target' },
+    { id: 't3', title: 'Target 3', targetAmount: 500000, savedAmount: 0, stage: 'wishlist' }
+  ];
+
+  const r = ctx.__genReport('2026-12');
+  const { txt, count } = assertValidPdf(r.bytes, 4);
+  assert.equal(count, 4);
+  const m = r.meta;
+
+  // Exact reference figures
+  assert.equal(m.inc, 13088426);
+  assert.equal(m.exT, 8795211);
+  assert.equal(m.totalBudgeted, 11185000);
+  assert.equal(m.remBudNotExhausted, 2996175);
+  assert.equal(m.billsLeft, 17000);
+  assert.equal(m.dayaBeli, 4276215);
+  assert.equal(m.billCoveredByBudget, 0);
+  assert.equal(m.targetPool, 1280040);
+
+  // Bug #1: never "naik 0%" or "turun 0%"; shows "relatif sama" with direction
+  assert.equal(/naik 0%|turun 0%/i.test(m.cmpText), false, `Got bad cmpText: ${m.cmpText}`);
+  assert.ok(m.cmpText.includes('relatif sama'), `Expected "relatif sama", got: ${m.cmpText}`);
+  assert.ok(m.cmpText.includes('turun Rp'), `Expected downward direction, got: ${m.cmpText}`);
+
+  // Bug #2: Hiburan included in over-budget list (all 7 listed!) and shown as >100%
+  assert.equal(m.overBudCount, 7);
+  assert.ok(m.overBudNames.includes('Hiburan'));
+  assert.ok(txt.includes('>100%'), 'Over-budget Hiburan rounding to 100% must display >100%');
+  assert.ok(txt.includes('Hiburan'), 'Hiburan must appear in over-budget section');
+
+  // Transfers excluded from income/expense; bucket totals strictly from flags equal wallet total
+  assert.equal(m.balOperasional, 2500000); // w1 mainBal (5M - 2.9M = 2.1M) + p1 spending (400k)
+  assert.equal(m.balTerkunci, 2100000);   // p2 emergency (1.5M) + p4 spending in non-daily w2 (600k)
+  assert.equal(m.balTabungan, 3400000);   // w2 mainBal (3M - 600k = 2.4M) + p3 saving (1M)
+  assert.equal(m.bucketSum, 8000000);
+  assert.equal(m.bucketSum, m.totalSaldo);
+  assert.ok(txt.includes('tidak dihitung sebagai pemasukan atau pengeluaran'));
+
+  // Waterfall allocation: pool 1.280.040 -> T1 gets 800.000 (1 bln), T2 gets 480.040 (2 bln), T3 gets 0 (2 bln)
+  assert.equal(m.targetResults[0].alloc, 800000);
+  assert.equal(m.targetResults[0].estMonths, 1);
+  assert.equal(m.targetResults[1].alloc, 480040);
+  assert.equal(m.targetResults[1].estMonths, 2);
+  assert.equal(m.targetResults[2].alloc, 0);
+  assert.equal(m.targetResults[2].estMonths, 2);
+
+  // Daily/weekly limits match safe() on home screen
+  const sf = ctx.safe();
+  assert.ok(txt.includes(run(`fmt(${sf.dailyAllow})`).replace(/\u00a0/g, ' ') + '/hari'));
+  assert.ok(txt.includes(run(`fmt(${sf.weekLimit})`).replace(/\u00a0/g, ' ') + '/minggu'));
+
+  // Balance delta accurate (prior month tx exists, no Saldo awal adjust)
+  assert.equal(m.balDelta, 13088426 - 8795211);
+});
+
+test('PDF report: unpaid bill inside limit category is NOT double-counted in targetPool', () => {
+  const { ctx, run } = loadAppContext({ fakeNow: '2026-12-20T10:00:00' });
+  const S = run('S');
+  S.wallets = [{ id: 'w1', name: 'Utama', type: 'Bank', icon: '🏦', balance: 5000000, daily: true }];
+  S.pockets = [];
+  S.categories = [
+    { id: 'c_lis', name: 'Listrik', icon: '💡', kind: 'expense', type: 'limit', budget: 600000 },
+    { id: 'i1', name: 'Gaji', icon: '💼', kind: 'income', type: 'tracking', budget: 0 }
+  ];
+  S.transactions = [
+    { id: 't1', type: 'income', title: 'Gaji', amount: 2000000, date: '2026-12-01', categoryId: 'i1', walletId: 'w1' }
+  ];
+  S.schedules = [
+    { id: 'sc1', title: 'Tagihan Listrik', type: 'expense', amount: 300000, active: true, nextDate: '2026-12-25', categoryId: 'c_lis' }
+  ];
+  const r = ctx.__genReport('2026-12');
+  assert.equal(r.meta.dayaBeli, 1700000);
+  assert.equal(r.meta.remBudNotExhausted, 600000);
+  assert.equal(r.meta.billCoveredByBudget, 300000);
+  assert.equal(r.meta.targetPool, 1400000); // 2.000.000 - 600.000 (NOT 2.000.000 - 900.000!)
+});
+
+test('PDF report: start of month with no expenses, past month, 3m, all, empty data, and negative target pool', () => {
+  // 1. Start of month without expenses
+  const h1 = loadAppContext({ fakeNow: '2026-12-01T08:00:00' });
+  const S1 = h1.run('S');
+  S1.transactions = [
+    { id: 'i1', type: 'income', title: 'Gaji', amount: 5000000, date: '2026-12-01T07:00', categoryId: 'ik1', walletId: 'w1' },
+    { id: 'adj1', type: 'adjust', title: 'Cocokkan saldo: Saldo awal', amount: 1000000, date: '2026-12-01T06:00', walletId: 'w1' }
+  ];
+  S1.schedules = [];
+  const rStart = h1.ctx.__genReport('2026-12');
+  assertValidPdf(rStart.bytes, 4);
+  assert.equal(rStart.meta.statusLbl, 'AMAN');
+  assert.equal(rStart.meta.exT, 0);
+  assert.equal(rStart.meta.balDelta, null); // Saldo awal adjust -> belum tersedia
+
+  // 2. Past month, 3m, and all hide daily/weekly limits & days left
+  const h2 = loadAppContext({ fakeNow: '2026-12-28T10:00:00' });
+  const S2 = h2.run('S');
+  S2.transactions = [
+    { id: 'p1', type: 'income', title: 'Gaji Nov', amount: 4000000, date: '2026-11-01', categoryId: 'ik1', walletId: 'w1' },
+    { id: 'p2', type: 'expense', title: 'Belanja Nov', amount: 5000000, date: '2026-11-10', categoryId: 'k1', walletId: 'w1' }
+  ];
+  S2.targets = [{ id: 'tg1', title: 'Laptop', targetAmount: 10000000, savedAmount: 0, stage: 'target' }];
+  for (const p of ['2026-11', '3m', 'all']) {
+    const rp = h2.ctx.__genReport(p);
+    const { txt } = assertValidPdf(rp.bytes, 4);
+    assert.equal(rp.meta.isCur, false);
+    assert.equal(rp.meta.balDelta, null);
+    assert.equal(txt.includes('Batas belanja (Beranda)'), false, `Period ${p} must hide daily/weekly limit`);
+    assert.equal(txt.includes('belum bisa diperkirakan'), true, `Negative pool in ${p} must show "belum bisa diperkirakan"`);
+    assert.equal(rp.meta.targetResults[0].estMonths, null);
+  }
+
+  // 3. Empty data
+  const h3 = loadAppContext({ fakeNow: '2026-12-15T10:00:00' });
+  const S3 = h3.run('S');
+  S3.wallets = []; S3.pockets = []; S3.categories = []; S3.transactions = []; S3.schedules = []; S3.targets = [];
+  const rEmpty = h3.ctx.__genReport('2026-12');
+  assertValidPdf(rEmpty.bytes, 4);
+  assert.equal(rEmpty.meta.statusLbl, 'BELUM ADA DATA');
+  assert.equal(rEmpty.meta.bucketSum, 0);
+});
+
+test('PDF report: 30+ categories and 30+ pockets paginate cleanly without clipping', () => {
+  const { ctx, run } = loadAppContext({ fakeNow: '2026-12-20T10:00:00' });
+  const S = run('S');
+  S.wallets = [
+    { id: 'w1', name: 'Utama Harian', type: 'Bank', icon: '🏦', balance: 40000000, daily: true },
+    { id: 'w2', name: 'Tabungan Utama', type: 'Tabungan', icon: '💰', balance: 20000000, daily: false }
+  ];
+  S.pockets = Array.from({ length: 34 }, (_, i) => ({
+    id: 'p' + i,
+    walletId: i < 20 ? 'w1' : 'w2',
+    name: `Kantong ke-${i + 1}`,
+    icon: '👝',
+    type: i % 3 === 0 ? 'saving' : i % 3 === 1 ? 'emergency' : 'spending',
+    balance: 500000
+  }));
+  S.categories = Array.from({ length: 36 }, (_, i) => ({
+    id: 'c' + i,
+    name: `Kategori Panjang ${i + 1}`,
+    icon: '📌',
+    kind: 'expense',
+    type: 'limit',
+    budget: 200000
+  }));
+  S.categories.push({ id: 'inc1', name: 'Gaji', icon: '💼', kind: 'income', type: 'tracking', budget: 0 });
+  S.transactions = [
+    { id: 'in1', type: 'income', title: 'Gaji', amount: 15000000, date: '2026-12-01', categoryId: 'inc1', walletId: 'w1' },
+    ...Array.from({ length: 32 }, (_, i) => ({
+      id: 'tx' + i,
+      type: 'expense',
+      title: `Belanja ${i + 1}`,
+      amount: 100000 + i * 5000,
+      date: `2026-12-${String((i % 20) + 1).padStart(2, '0')}T10:00`,
+      categoryId: 'c' + i,
+      walletId: 'w1'
+    }))
+  ];
+  S.targets = [];
+
+  const r = ctx.__genReport('2026-12');
+  const { count } = assertValidPdf(r.bytes, 5);
+  assert.ok(count >= 5, `Expected overflow beyond 4 pages for 30+ categories & pockets, got ${count}`);
+  assert.equal(r.meta.zeroBudCount, 4); // c32..c35 summarized into 1 row
+  assert.equal(r.meta.bucketSum, r.meta.totalSaldo);
+});
+
+
