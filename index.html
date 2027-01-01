@@ -419,11 +419,6 @@ select.enh { display: none; }
 .bf-status.over_allocated { border-color: color-mix(in srgb, var(--bad) 50%, var(--bd)); background: color-mix(in srgb, var(--bad) 12%, transparent); }
 .bf-st-lbl { font-size: 12px; font-weight: 700; color: var(--tx); }
 .bf-st-sub { width: 100%; font-size: 11.5px; color: var(--mut); margin-top: -2px; }
-.bf-sweep {
-  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bd);
-  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-}
-.bf-sweep-info { font-size: 12px; color: var(--mut); flex: 1; min-width: 160px; }
 
 /* Modul Perencanaan Terpadu */
 .pl-sum {
@@ -999,7 +994,7 @@ function isDaily(t) {
   const c = S.categories.find(x => x.id === t.categoryId);
   if (!c) return true;
   if (c.daily === true || c.daily === false) return c.daily;
-  return KNOWN_CATS.has(c.name) ? DAILY_DEF.has(c.name) : true;
+  return KNOWN_CATS.has(c.name) ? DAILY_DEF.has(c.name) : false;
 }
 
 function fixCats(arr, force) {
@@ -1150,7 +1145,7 @@ function mqRender() {
   });
   mqTotal();
 }
-let SUB = null, YES = null, AB = [], CT = null, CE = '';
+let SUB = null, YES = null, AB = [], BJ = null, BJ_MODE = 'month', BJ_RAW = '', BJ_OPEN = false, CT = null, CE = '';
 let MF = ymOf(), Q = '', FW = '', FC = '', PW = '', HQV = '', CQ = '', MOREQ = '', FT = 'all';
 let GC = [], R3 = false, LT = '', rowsHook = null, catHook = null;
 let TARGET_FLT = 'all', SCHED_FLT = 'all';
@@ -1447,6 +1442,10 @@ function lockedPart(t) {
   const p = t.pocketId && S.pockets.find(x => x.id === t.pocketId);
   return p && (p.type === 'saving' || p.type === 'emergency') ? (t.pocketAmt || 0) : 0;
 }
+function pocketPart(t) {
+  const p = t && t.pocketId && S.pockets.find(x => x.id === t.pocketId);
+  return p ? (Number(t.pocketAmt) || 0) : 0;
+}
 
 function eff(t, sg) {
   const w = S.wallets.find(x => x.id === t.walletId);
@@ -1531,10 +1530,10 @@ function safe(extra = 0) {
     const ds = String(t.date || '').slice(0, 10);
     return ds >= wb.start && ds <= wb.today;
   });
-  const weekSpent = sum(dailyTxWeek, t => Math.max(0, t.amount - lockedPart(t)));
+  const weekSpent = sum(dailyTxWeek, t => Math.max(0, t.amount - pocketPart(t)));
   const todaySpent = sum(
     dailyTxWeek.filter(t => String(t.date || '').slice(0, 10) === wb.today),
-    t => Math.max(0, t.amount - lockedPart(t))
+    t => Math.max(0, t.amount - pocketPart(t))
   );
   const prevWeekSpent = Math.max(0, weekSpent - todaySpent);
   const nd = sum(
@@ -1542,7 +1541,7 @@ function safe(extra = 0) {
       t.type === 'expense' && !t.billId && !t.scheduleId && !isDaily(t) &&
       String(t.date || '').slice(0, 10) === wb.today
     ),
-    t => Math.max(0, t.amount - lockedPart(t))
+    t => Math.max(0, t.amount - pocketPart(t))
   );
   const short = sum(
     S.wallets.filter(isWalletDaily),
@@ -1688,29 +1687,6 @@ function budgetFundingSnapshot(m) {
     t => t.amount
   );
   return calculateBudgetFunding({ wallets, categories, transactions: S.transactions, period: m, sweptAmount: swept });
-}
-
-function sweepPlan(m, f) {
-  if (m !== ymOf() || !f || f.remainingBudget <= 0) return null;
-  const to = S.wallets.find(w => !isWalletDaily(w));
-  const from = S.wallets.filter(isWalletDaily).sort((a, b) => mainBal(b) - mainBal(a))[0];
-  const amount = Math.round(Math.min(f.remainingBudget, from ? Math.max(0, mainBal(from)) : 0));
-  return { from, to, amount };
-}
-
-function buildSweepTransferPayload({ fromWalletId, toSavingsWalletId, amount, dateStr, note = 'Sweep sisa anggaran bulanan' }) {
-  const cleanAmount = Math.max(0, Math.round(Number(amount) || 0));
-  if (!fromWalletId || !toSavingsWalletId || fromWalletId === toSavingsWalletId || cleanAmount <= 0) return null;
-  return {
-    id: uid('t'),
-    date: dateStr,
-    type: 'transfer',
-    walletId: fromWalletId,
-    toWalletId: toSavingsWalletId,
-    amount: cleanAmount,
-    title: note,
-    isBudgetSweep: true
-  };
 }
 
 const TL = {
@@ -2088,6 +2064,234 @@ function evalAB(targetYm = (typeof MF !== 'undefined' && MF !== 'all' ? MF : ymO
   }).filter(Boolean);
 }
 
+function hasUnsafeJsonKey(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  const keys = Object.getOwnPropertyNames(obj);
+  for (const k of keys) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return true;
+    const val = obj[k];
+    if (val && typeof val === 'object' && hasUnsafeJsonKey(val)) return true;
+  }
+  return false;
+}
+
+function parseBudgetNumber(v) {
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v) || v < 0) return { ok: false, reason: 'Nominal harus angka >= 0' };
+    return { ok: true, value: Math.round(v) };
+  }
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (!s) return { ok: false, reason: 'Nominal kosong' };
+    if (/^[-\u2212]/.test(s)) return { ok: false, reason: 'Nominal tidak boleh negatif' };
+    if (!/^(?:rp\.?\s*)?\d+(?:[.,]\d+)*(?:\s*(?:jt|juta|rb|ribu|k))?$/i.test(s)) {
+      return { ok: false, reason: 'Format nominal tidak valid' };
+    }
+    const n = ev(s);
+    if (!Number.isFinite(n) || n < 0) return { ok: false, reason: 'Nominal tidak valid' };
+    return { ok: true, value: Math.round(n) };
+  }
+  return { ok: false, reason: 'Nominal harus angka' };
+}
+
+function buildBudgetTemplateJSON(m = (typeof MF !== 'undefined' && MF !== 'all' ? MF : ymOf())) {
+  const budgets = S.categories
+    .filter(c => (c.kind || 'expense') === 'expense' && c.type !== 'tracking')
+    .map(c => ({
+      id: c.id,
+      name: c.name,
+      budget: Math.max(0, Math.round(Number(bud(c, m)) || 0))
+    }));
+  return JSON.stringify({ month: m, budgets }, null, 2);
+}
+
+function parseBudgetImportJSON(raw, targetYm = (typeof MF !== 'undefined' && MF !== 'all' ? MF : ymOf())) {
+  const emptyRes = msg => ({
+    items: [],
+    skipped: [],
+    errors: [{ label: 'JSON', reason: msg, rawValue: '' }],
+    summary: null,
+    fileMonth: ''
+  });
+  let parsed;
+  try {
+    parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  } catch (e) {
+    return emptyRes('Format JSON tidak valid');
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return emptyRes('Akar JSON harus objek');
+  }
+  if (hasUnsafeJsonKey(parsed)) {
+    return emptyRes('Objek JSON mengandung kunci tidak aman');
+  }
+
+  let entries = [];
+  let fileMonth = '';
+  if (Object.prototype.hasOwnProperty.call(parsed, 'budgets')) {
+    if (!Array.isArray(parsed.budgets)) {
+      return emptyRes('Field "budgets" harus berupa array');
+    }
+    if (typeof parsed.month === 'string' && /^\d{4}-\d{2}$/.test(parsed.month.trim())) {
+      fileMonth = parsed.month.trim();
+    }
+    entries = parsed.budgets.map((row, idx) => ({
+      row,
+      idx,
+      structured: true
+    }));
+  } else {
+    entries = Object.keys(parsed).map((key, idx) => ({
+      key,
+      val: parsed[key],
+      idx,
+      structured: false
+    }));
+  }
+
+  const itemsMap = new Map();
+  const skipped = [];
+  const errors = [];
+
+  const findCategory = (id, name) => {
+    const idStr = typeof id === 'string' ? id.trim() : '';
+    if (idStr) {
+      const byId = S.categories.find(c => c.id === idStr);
+      if (byId) return { cat: byId, matchBy: 'id' };
+    }
+    const nameKey = nz(name);
+    if (nameKey) {
+      const expMatch = S.categories.find(c => (c.kind || 'expense') === 'expense' && nz(c.name) === nameKey);
+      if (expMatch) return { cat: expMatch, matchBy: 'name' };
+      const anyMatch = S.categories.find(c => nz(c.name) === nameKey);
+      if (anyMatch) return { cat: anyMatch, matchBy: 'name' };
+    }
+    return { cat: null, matchBy: '' };
+  };
+
+  for (const e of entries) {
+    let rawId = '', rawName = '', rawBudget;
+    if (e.structured) {
+      const r = e.row;
+      if (!r || typeof r !== 'object' || Array.isArray(r)) {
+        errors.push({ label: `Baris #${e.idx + 1}`, reason: 'Item harus berupa objek', rawValue: '' });
+        continue;
+      }
+      if (hasUnsafeJsonKey(r)) {
+        errors.push({ label: `Baris #${e.idx + 1}`, reason: 'Kunci objek tidak aman', rawValue: '' });
+        continue;
+      }
+      rawId = typeof r.id === 'string' ? r.id.trim() : '';
+      rawName = typeof r.name === 'string' ? r.name.trim() : '';
+      rawBudget = r.budget;
+    } else {
+      rawId = e.key;
+      rawName = e.key;
+      rawBudget = e.val;
+    }
+    const lbl = rawName || rawId || `Baris #${e.idx + 1}`;
+    const { cat, matchBy } = findCategory(rawId, rawName);
+    if (!cat) {
+      errors.push({ label: lbl, reason: 'Kategori tidak ditemukan', rawValue: String(rawBudget == null ? '' : rawBudget) });
+      continue;
+    }
+    if ((cat.kind || 'expense') === 'income') {
+      skipped.push({ id: cat.id, name: cat.name, icon: cat.icon, reason: 'Kategori pemasukan dilewati' });
+      continue;
+    }
+    if (cat.type === 'tracking') {
+      skipped.push({ id: cat.id, name: cat.name, icon: cat.icon, reason: 'Kategori catat saja (tanpa batas) dilewati' });
+      continue;
+    }
+    const parsedNum = parseBudgetNumber(rawBudget);
+    if (!parsedNum.ok) {
+      errors.push({ label: cat.name, reason: parsedNum.reason, rawValue: String(rawBudget == null ? '' : rawBudget) });
+      continue;
+    }
+    const oldBudget = Math.max(0, Math.round(Number(bud(cat, targetYm)) || 0));
+    const nextBudget = parsedNum.value;
+    itemsMap.set(cat.id, {
+      id: cat.id,
+      name: cat.name,
+      icon: cat.icon,
+      matchBy,
+      oldBudget,
+      nextBudget,
+      delta: nextBudget - oldBudget
+    });
+  }
+
+  const items = [...itemsMap.values()];
+  const curSnap = budgetFundingSnapshot(targetYm);
+  const overrideMap = new Map(items.map(it => [it.id, it.nextBudget]));
+  const simWallets = S.wallets.map(w => ({
+    id: w.id,
+    includeInBudget: isWalletDaily(w),
+    balance: mainBal(w)
+  }));
+  const simCategories = S.categories.map(c => ({
+    ...c,
+    budget: c.type === 'tracking' ? 0 : (overrideMap.has(c.id) ? overrideMap.get(c.id) : bud(c, targetYm))
+  }));
+  const nextSnap = calculateBudgetFunding({
+    wallets: simWallets,
+    categories: simCategories,
+    transactions: S.transactions,
+    period: targetYm,
+    sweptAmount: curSnap.sweptAmount
+  });
+
+  return {
+    items,
+    skipped,
+    errors,
+    fileMonth,
+    summary: {
+      currentTotal: curSnap.totalBudgeted,
+      nextTotal: nextSnap.totalBudgeted,
+      deltaTotal: nextSnap.totalBudgeted - curSnap.totalBudgeted,
+      operationalBalance: nextSnap.operationalBalance,
+      remainingBudget: nextSnap.remainingBudget,
+      unallocatedFunds: nextSnap.unallocatedFunds,
+      status: nextSnap.status,
+      isOverAllocated: nextSnap.status === 'over_allocated',
+      matchedCount: items.length,
+      skippedCount: skipped.length,
+      errorCount: errors.length
+    }
+  };
+}
+
+function applyBudgetImport(items, targetYm, mode = 'month') {
+  if (!Array.isArray(items) || !items.length) return { updated: 0, frozenMonths: 0 };
+  const isGlobal = mode === 'global';
+  const histMonths = isGlobal
+    ? [...new Set(S.transactions.map(t => String(t.date || '').slice(0, 7)).filter(pm => /^\d{4}-\d{2}$/.test(pm) && pm < targetYm))].sort()
+    : [];
+  let updated = 0;
+  let frozenMonths = 0;
+  items.forEach(item => {
+    const c = S.categories.find(x => x.id === item.id);
+    if (!c || (c.kind || 'expense') !== 'expense' || c.type === 'tracking') return;
+    const nextVal = Math.max(0, Math.round(Number(item.nextBudget) || 0));
+    c.bm = c.bm || {};
+    if (isGlobal) {
+      histMonths.forEach(pm => {
+        if (c.bm[pm] == null) {
+          c.bm[pm] = Math.max(0, Math.round(Number(c.budget) || 0));
+          frozenMonths++;
+        }
+      });
+      c.budget = nextVal;
+      c.bm[targetYm] = nextVal;
+    } else {
+      c.bm[targetYm] = nextVal;
+    }
+    updated++;
+  });
+  return { updated, frozenMonths };
+}
+
 const last3 = () => [0, 1, 2].map(i => {
   const d = new Date();
   d.setDate(1);
@@ -2311,7 +2515,7 @@ function syncTxDaily(f, resetAuto = false) {
     tg.checked = catDef;
     delete tg.dataset.custom;
   }
-  if (hint) hint.textContent = 'Bawaan kategori: ' + (catDef ? 'Masuk hitungan harian' : 'Tidak masuk hitungan harian');
+  if (hint) hint.textContent = 'Bawaan kategori: ' + (catDef ? 'Masuk batas mingguan' : 'Tidak masuk batas mingguan');
 }
 
 function syncPk(f) {
@@ -2415,7 +2619,7 @@ const FORMS = {
                 <input type="checkbox" name="dailyOn" checked>
                 <span>Hitung ke batas mingguan</span>
               </label>
-              <div class="sm" id="dlHint" style="margin-top:2px">Bawaan kategori: Masuk hitungan harian</div>
+              <div class="sm" id="dlHint" style="margin-top:2px">Bawaan kategori: Masuk batas mingguan</div>
               <div class="g2" style="margin-top:6px">
                 <div>${F('Talangan (nama)', 'person', 'placeholder="Opsional"')}</div>
                 <div>${F('Nominal talangan', 'ramt', 'inputmode="decimal" placeholder="0"')}</div>
@@ -2780,7 +2984,7 @@ const FORMS = {
         <div>${F('Ikon', 'icon', 'value="📌"')}</div>
         <div id="catBudWrap">${F('Batas anggaran / bln (Rp)', 'budget', 'inputmode="decimal" placeholder="0"')}</div>
       </div>
-      <label class="bl-ck" id="catDailyWrap" style="margin-top:10px"><input type="checkbox" name="daily" checked> Hitung ke batas mingguan (makan, jajan, bensin, dll)</label>`, v => {
+      <label class="bl-ck" id="catDailyWrap" style="margin-top:10px"><input type="checkbox" name="daily"> Hitung ke batas mingguan (default non-mingguan)</label>`, v => {
       if (!v.name.trim()) { toast('Nama wajib'); return false; }
       const kind = v.kind === 'income' ? 'income' : 'expense';
       if (S.categories.some(c => (c.kind || 'expense') === kind && c.name.trim().toLowerCase() === v.name.trim().toLowerCase())) { toast('Nama kategori sudah digunakan'); return false; }
@@ -3834,25 +4038,6 @@ function budgetFundingCardHTML() {
       : { cls: 'tg', lbl: 'Surplus', sub: 'Dana bebas di dompet operasional di luar sisa plafon.' };
   const unallocText = `${f.unallocatedFunds < 0 ? '−' : ''}${fmtT(Math.abs(f.unallocatedFunds))}`;
 
-  const plan = sweepPlan(m, f);
-  let sweepHTML = '';
-  if (isCurrentMonth && f.remainingBudget > 0) {
-    if (plan && plan.to && plan.amount > 0) {
-      sweepHTML = `<div class="bf-sweep">
-        <div class="bf-sweep-info">Siap disweep ke <b>${esc(plan.to.name)}</b> (dari ${esc(plan.from.name)}): <b class="money">${fmtT(plan.amount)}</b></div>
-        <button type="button" class="b s p" data-a="sweep">Sweep Sisa Anggaran</button>
-      </div>`;
-    } else if (plan && !plan.to) {
-      sweepHTML = `<div class="bf-sweep">
-        <div class="bf-sweep-info">Tip: buat dompet non-operasional (matikan "Ikutkan dalam Dana Anggaran") untuk menyweep sisa anggaran ke tabungan.</div>
-      </div>`;
-    } else if (plan && plan.to) {
-      sweepHTML = `<div class="bf-sweep">
-        <div class="bf-sweep-info">Saldo dompet operasional kosong, belum ada dana yang bisa disweep ke ${esc(plan.to.name)}.</div>
-      </div>`;
-    }
-  }
-
   return `<div class="bf-card">
     <div class="bf-grid">
       <div class="bf-cell">
@@ -3878,7 +4063,6 @@ function budgetFundingCardHTML() {
       <b class="money ${stMeta.cls}">${unallocText}</b>
       <div class="bf-st-sub">${stMeta.sub}</div>
     </div>` : ''}
-    ${sweepHTML}
   </div>`;
 }
 
@@ -3923,9 +4107,13 @@ function catRow(c, mtx, PL) {
   const has = B > 0 && c.type !== 'tracking' && MF !== 'all';
   const pc = has ? Math.min(100, sp / B * 100) : 0;
   const typeLbl = c.type === 'tracking' ? 'Catat saja' : 'Ada batasnya';
+  const dailyOn = isDaily({ categoryId: c.id });
   return `<div class="it c fold${OPEN.has(c.id) ? ' open' : ''}" data-fold="${esc(c.id)}">
     <div class="row nw fold-head">
-      <b class="ell">${esc(c.icon)} ${esc(c.name)}</b>
+      <div style="min-width:0;flex:1">
+        <b class="ell" style="display:block">${esc(c.icon)} ${esc(c.name)}</b>
+        <span class="pl-badge${dailyOn ? ' auto' : ''}" style="margin-top:3px;font-size:10px;padding:1px 6px">${dailyOn ? 'Mingguan' : 'Non-mingguan'}</span>
+      </div>
       <span class="row nw" style="gap:6px"><span class="sm nowrap money">${fmask(sp)}${has ? ' / ' + fmask(B) : ''}</span>${CHEV}</span>
     </div>
     ${has ? `<div class="bar"><i class="${pc > 90 ? 'x' : ''}" style="width:${pc}%"></i>
@@ -4640,49 +4828,6 @@ const ACT = {
   ma() { R3 = false; MF = 'all'; },
   r3() { R3 = true; },
   a3() { analyze3(); },
-  sweep() {
-    const m = MF === 'all' ? ymOf() : MF;
-    const f = budgetFundingSnapshot(m);
-    const plan = sweepPlan(m, f);
-    if (!plan || !plan.from || !plan.to || !(plan.amount > 0)) {
-      toast('Sweep tidak tersedia atau kondisi berubah');
-      return;
-    }
-    const execSweep = () => {
-      const freshF = budgetFundingSnapshot(m);
-      const freshPlan = sweepPlan(m, freshF);
-      if (!freshPlan || !freshPlan.from || !freshPlan.to || !(freshPlan.amount > 0)) {
-        toast('Sweep tidak tersedia atau kondisi berubah');
-        return;
-      }
-      const tx = buildSweepTransferPayload({
-        fromWalletId: freshPlan.from.id,
-        toSavingsWalletId: freshPlan.to.id,
-        amount: freshPlan.amount,
-        dateStr: nowL()
-      });
-      if (!tx || !addTx(tx)) return;
-      toast(`${fmtT(freshPlan.amount)} disweep ke ${freshPlan.to.name} ✓`);
-    };
-    const now = new Date();
-    const dim = daysInYm(m);
-    if (now.getDate() < dim) {
-      const remDays = Math.max(0, dim - now.getDate());
-      info(
-        'Sweep Sebelum Akhir Bulan?',
-        `<div class="sm">Bulan ini masih menyisakan <b>${remDays} hari</b> lagi (hingga tgl ${dim}).</div>
-         <div class="it c" style="margin-top:10px">
-           <div class="row sm"><span>Dari dompet</span><b>${esc(plan.from.name)}</b></div>
-           <div class="row sm"><span>Ke tabungan</span><b>${esc(plan.to.name)}</b></div>
-           <div class="row sm"><span>Nominal sweep</span><b class="money">${fmtT(plan.amount)}</b></div>
-         </div>
-         <div class="sm" style="margin-top:10px">Jika disweep sekarang, sisa plafon bulan ini dianggap sudah dipindahkan ke tabungan.</div>`,
-        execSweep
-      );
-      return;
-    }
-    execSweep();
-  },
   pk(b) { PW = PW === b.dataset.id ? '' : b.dataset.id; },
   sv() { FORMS.sv(); },
   pnew(b) { FORMS.poc(b.dataset.id); },
@@ -4871,26 +5016,86 @@ const ACT = {
   },
   ab() {
     const m = MF === 'all' ? ymOf() : MF;
-    const ms = evalABWindow();
     AB = evalAB(m);
-    const winLbl = ms.length
-      ? `<div class="sm" style="margin-bottom:8px">Jendela evaluasi (${esc(m)}): <b>${esc(ms[0])}${ms.length > 1 ? ' s/d ' + esc(ms[ms.length - 1]) : ''}</b> (${ms.length} bln selesai, termasuk bulan Rp 0).</div>`
-      : '';
-    info('Evaluasi Budget',
-      winLbl +
-      (AB.length
-        ? AB.map(r => `
-            <div class="it c" style="margin-bottom:8px">
-              <b>${esc(r.icon)} ${esc(r.name)}</b>
-              <div class="row sm">
-                <span>Rata-rata ${r.n} bln: <b class="money">${fmask(r.avg)}</b><br>Lama: ${fmask(r.old)}</span>
-                <span style="text-align:right" class="${r.code === 'up' ? 'tw' : 'tg'}">Usulan<br><b class="money">${fmask(r.nb)}</b></span>
-              </div>
-            </div>`).join('') +
-          '<button type="button" class="b p" data-a="apAB" style="width:100%;margin-top:10px">Terapkan semua</button>'
-        : '<div class="empty">Belum ada saran. Butuh riwayat pengeluaran bulan lalu.</div>') +
-      '<div class="sm" style="margin-top:10px">Rumus: naik ke <b>rata-rata × 1,1</b> (+10%) jika rata-rata melebihi budget; turun ke <b>rata-rata × 1,05</b> (+5% ruang, maks. budget lama) jika rata-rata di bawah 70% budget.</div>'
-    );
+    BJ = null;
+    BJ_RAW = '';
+    BJ_MODE = 'month';
+    BJ_OPEN = false;
+    renderAbModal(m);
+  },
+  pickBudJson() {
+    const inp = $('#budJsonFile');
+    if (inp) inp.click();
+  },
+  dlBudTpl() {
+    const m = MF === 'all' ? ymOf() : MF;
+    const txt = buildBudgetTemplateJSON(m);
+    BJ_RAW = txt;
+    BJ_OPEN = true;
+    const isCap = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    if (isCap) {
+      try { if (navigator.clipboard) navigator.clipboard.writeText(txt); } catch (e) {}
+      renderAbModal(m);
+      toast('Template disalin & tampil di kotak JSON');
+      return;
+    }
+    try {
+      const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `template-anggaran-${m}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 30000);
+      toast('Template JSON diunduh ✓');
+    } catch (e) {
+      renderAbModal(m);
+      toast('Template tampil di kotak JSON');
+    }
+  },
+  setBudJsonMode(b) {
+    const m = MF === 'all' ? ymOf() : MF;
+    const ta = $('#budJsonText');
+    if (ta) BJ_RAW = ta.value;
+    BJ_MODE = b.dataset.v === 'global' ? 'global' : 'month';
+    if (BJ) BJ.mode = BJ_MODE;
+    renderAbModal(m);
+  },
+  parseBudJson() {
+    const m = MF === 'all' ? ymOf() : MF;
+    const ta = $('#budJsonText');
+    const raw = ta ? ta.value : BJ_RAW;
+    BJ_RAW = raw;
+    BJ_OPEN = true;
+    if (!String(raw || '').trim()) {
+      toast('Tempel isi JSON atau pilih file dulu');
+      return;
+    }
+    const res = parseBudgetImportJSON(raw, m);
+    BJ = { ...res, mode: BJ_MODE, rawText: raw, targetYm: m, source: 'paste' };
+    renderAbModal(m);
+    if (!res.items.length && res.errors.length) {
+      toast('Tidak ada anggaran valid: ' + res.errors[0].reason);
+    } else {
+      toast(`Pratinjau siap: ${res.items.length} kategori cocok`);
+    }
+  },
+  apBudJson() {
+    const m = MF === 'all' ? ymOf() : MF;
+    if (!BJ || !Array.isArray(BJ.items) || !BJ.items.length) {
+      toast('Belum ada data anggaran valid untuk diterapkan');
+      return;
+    }
+    const mode = BJ.mode || BJ_MODE || 'month';
+    const targetYm = BJ.targetYm || m;
+    const { updated } = applyBudgetImport(BJ.items, targetYm, mode);
+    BJ = null;
+    BJ_RAW = '';
+    BJ_OPEN = false;
+    closeM();
+    toast(`${updated} anggaran ${mode === 'global' ? 'bulan ' + targetYm + ' + bawaan' : 'bulan ' + targetYm} diperbarui ✓`);
   },
   apAB() {
     const m = MF === 'all' ? ymOf() : MF;
@@ -4932,6 +5137,119 @@ const ACT = {
   },
   cz() { $('#cv').hidden = true; }
 };
+
+function renderAbModal(m = (typeof MF !== 'undefined' && MF !== 'all' ? MF : ymOf())) {
+  const ms = evalABWindow();
+  const winLbl = ms.length
+    ? `<div class="sm" style="margin-bottom:8px">Jendela evaluasi (${esc(m)}): <b>${esc(ms[0])}${ms.length > 1 ? ' s/d ' + esc(ms[ms.length - 1]) : ''}</b> (${ms.length} bln selesai, termasuk bulan Rp 0).</div>`
+    : '';
+  const evalHtml = winLbl + (AB.length
+    ? AB.map(r => `
+        <div class="it c" style="margin-bottom:8px">
+          <b>${esc(r.icon)} ${esc(r.name)}</b>
+          <div class="row sm">
+            <span>Rata-rata ${r.n} bln: <b class="money">${fmask(r.avg)}</b><br>Lama: ${fmask(r.old)}</span>
+            <span style="text-align:right" class="${r.code === 'up' ? 'tw' : 'tg'}">Usulan<br><b class="money">${fmask(r.nb)}</b></span>
+          </div>
+        </div>`).join('') +
+      '<button type="button" class="b p" data-a="apAB" style="width:100%;margin-top:10px">Terapkan semua</button>'
+    : '<div class="empty">Belum ada saran. Butuh riwayat pengeluaran bulan lalu.</div>');
+
+  const mode = (BJ && BJ.mode) || BJ_MODE || 'month';
+  const signedFmt = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtT(Math.abs(n));
+  let previewHtml = '';
+  if (BJ && BJ.summary) {
+    const sm = BJ.summary;
+    const isOver = sm.status === 'over_allocated';
+    const stLbl = isOver ? 'Kekurangan / Over-allocated' : sm.status === 'balanced' ? 'Seimbang' : 'Surplus';
+    const stCls = isOver ? 'tb' : 'tg';
+    const fileWarn = BJ.fileMonth && BJ.fileMonth !== m
+      ? `<div class="sm tw" style="margin-top:4px">Catatan: file menyebut bulan <b>${esc(BJ.fileMonth)}</b>, akan diterapkan ke <b>${esc(m)}</b>.</div>`
+      : '';
+    const sumCard = `<div class="it c" style="margin-top:10px">
+      <div class="row sm"><span>Total Dianggarkan</span><b class="money">${fmtT(sm.currentTotal)} → ${fmtT(sm.nextTotal)}</b></div>
+      <div class="row sm" style="margin-top:4px"><span>Selisih total</span><b class="money ${sm.deltaTotal > 0 ? 'tw' : 'tg'}">${signedFmt(sm.deltaTotal)}</b></div>
+      <div class="row sm" style="margin-top:4px"><span>Dana Operasional</span><b class="money">${fmtT(sm.operationalBalance)}</b></div>
+      <div class="row sm" style="margin-top:4px"><span>Sisa plafon baru</span><b class="money">${fmtT(sm.remainingBudget)}</b></div>
+      <div class="row sm" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--bd)">
+        <span>${stLbl}</span>
+        <b class="money ${stCls}">${signedFmt(sm.unallocatedFunds)}</b>
+      </div>
+      ${isOver ? '<div class="sm tb" style="margin-top:4px">⚠️ Sisa plafon melebihi saldo dompet operasional saat ini.</div>' : ''}
+      ${fileWarn}
+    </div>`;
+
+    const itemCards = BJ.items.map(it => `
+      <div class="it c" style="margin-top:6px">
+        <div class="row" style="gap:6px;align-items:flex-start">
+          <b style="min-width:0;word-break:break-word">${esc(it.icon)} ${esc(it.name)}</b>
+          <span class="pl-badge" style="flex-shrink:0">${it.matchBy === 'id' ? 'Cocok ID' : 'Cocok Nama'}</span>
+        </div>
+        <div class="row sm" style="margin-top:4px;flex-wrap:wrap;gap:4px">
+          <span class="money">${fmtT(it.oldBudget)} → <b>${fmtT(it.nextBudget)}</b></span>
+          <b class="money ${it.delta > 0 ? 'tw' : it.delta < 0 ? 'tg' : ''}">${it.delta === 0 ? 'Tetap' : signedFmt(it.delta)}</b>
+        </div>
+      </div>`).join('');
+
+    const skippedCards = BJ.skipped.map(sk => `
+      <div class="it c" style="margin-top:6px;opacity:.8">
+        <div class="row" style="gap:6px;align-items:flex-start">
+          <span style="min-width:0;word-break:break-word"><b>${esc(sk.icon)} ${esc(sk.name)}</b></span>
+          <span class="pl-badge" style="flex-shrink:0">Dilewati</span>
+        </div>
+        <div class="sm" style="margin-top:3px">${esc(sk.reason)}</div>
+      </div>`).join('');
+
+    const errCards = BJ.errors.map(er => `
+      <div class="it c" style="margin-top:6px;border-color:color-mix(in srgb,var(--bad) 50%,var(--bd))">
+        <div class="row" style="gap:6px;align-items:flex-start">
+          <b style="min-width:0;word-break:break-word">${esc(er.label)}</b>
+          <span class="pl-badge late" style="flex-shrink:0">Error</span>
+        </div>
+        <div class="sm tb" style="margin-top:3px">${esc(er.reason)}${er.rawValue ? ` (${esc(er.rawValue)})` : ''}</div>
+      </div>`).join('');
+
+    previewHtml = sumCard + itemCards + skippedCards + errCards;
+  } else if (BJ && BJ.errors && BJ.errors.length) {
+    previewHtml = BJ.errors.map(er => `
+      <div class="it c" style="margin-top:8px;border-color:color-mix(in srgb,var(--bad) 50%,var(--bd))">
+        <div class="row" style="gap:6px"><b>${esc(er.label)}</b><span class="pl-badge late">Error</span></div>
+        <div class="sm tb" style="margin-top:3px">${esc(er.reason)}</div>
+      </div>`).join('');
+  }
+
+  const canApply = !!(BJ && BJ.items && BJ.items.length);
+  const importHtml = `
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)">
+      <div class="row" style="margin-bottom:6px"><b>Impor JSON Anggaran</b><span class="sm">${esc(m)}</span></div>
+      <div class="g2" style="margin-top:6px">
+        <button type="button" class="b s p" data-a="pickBudJson" style="width:100%">Impor JSON</button>
+        <button type="button" class="b s" data-a="dlBudTpl" style="width:100%">Template JSON</button>
+      </div>
+      <input type="file" id="budJsonFile" accept=".json,application/json" hidden>
+      <div class="sm" style="margin-top:10px;margin-bottom:4px">Cakupan penerapan:</div>
+      <div class="pl-pills" style="margin:0">
+        <button type="button" class="pl-pill${mode === 'month' ? ' on' : ''}" data-a="setBudJsonMode" data-v="month">Bulan terpilih (${esc(m)})</button>
+        <button type="button" class="pl-pill${mode === 'global' ? ' on' : ''}" data-a="setBudJsonMode" data-v="global">+ Default global</button>
+      </div>
+      ${mode === 'global' ? '<div class="sm tw" style="margin-top:6px">Arsip bulan lalu yang punya transaksi akan dibekukan dulu sebelum pagu bawaan diperbarui.</div>' : ''}
+      <details class="opt-fold"${BJ_OPEN ? ' open' : ''} style="margin-top:10px">
+        <summary>Tempel JSON manual</summary>
+        <div class="opt-fold-body">
+          <textarea id="budJsonText" rows="4" style="font-family:monospace;margin-top:6px" placeholder='{"budgets":[{"id":"k1","budget":1500000}]}'>${esc(BJ_RAW)}</textarea>
+          <button type="button" class="b s" data-a="parseBudJson" style="width:100%;margin-top:6px">Pratinjau</button>
+        </div>
+      </details>
+      ${previewHtml}
+      <button type="button" class="b p" data-a="apBudJson" style="width:100%;margin-top:10px"${canApply ? '' : ' disabled'}>Terapkan Impor</button>
+    </div>`;
+
+  info('Evaluasi Budget',
+    evalHtml +
+    importHtml +
+    '<div class="sm" style="margin-top:10px">Rumus evaluasi: naik ke <b>rata-rata × 1,1</b> (+10%) jika rata-rata melebihi budget; turun ke <b>rata-rata × 1,05</b> (+5% ruang, maks. budget lama) jika rata-rata di bawah 70% budget.</div>'
+  );
+}
 
 /* Calculator keys */
 const KEYS = ['C', '⌫', '÷', '×', '7', '8', '9', '−', '4', '5', '6', '+', '1', '2', '3', '=', '0', '000', '.'];
@@ -5271,6 +5589,29 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.id === 'budJsonFile') {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const m = MF === 'all' ? ymOf() : MF;
+    Promise.resolve(typeof file.text === 'function' ? file.text() : '')
+      .then(txt => {
+        BJ_RAW = txt;
+        BJ_OPEN = false;
+        const res = parseBudgetImportJSON(txt, m);
+        BJ = { ...res, mode: BJ_MODE, rawText: txt, targetYm: m, source: 'file' };
+        renderAbModal(m);
+        if (!res.items.length && res.errors.length) {
+          toast('Gagal membaca anggaran: ' + res.errors[0].reason);
+        } else {
+          toast(`Pratinjau siap: ${res.items.length} kategori cocok`);
+        }
+      })
+      .catch(() => {
+        toast('Gagal membaca file JSON');
+      });
+    return;
+  }
   if (e.target.id === 'qDateCal') {
     if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
       QDATE = e.target.value; QBASE_DATE = e.target.value; QSINGLE_DATE = null;

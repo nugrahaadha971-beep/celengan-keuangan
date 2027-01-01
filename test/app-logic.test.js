@@ -325,28 +325,42 @@ test('A3 & A4: ACT.apAB and FORMS.ecat store monthly budgets in c.bm[m] without 
   assert.ok(getEl('ts').textContent.length > 0);
 });
 
-test('A7 & A8: budgetFundingCardHTML hides unallocated status on past months & ACT.sweep confirms mid-month', () => {
-  const { ctx, getEl, run } = loadAppContext({ fakeNow: '2026-12-10T10:00:00' });
+test('A7 & A8: budgetFundingCardHTML hides unallocated status on past months & Sweep feature is removed', () => {
+  const { ctx, run } = loadAppContext({ fakeNow: '2026-12-10T10:00:00' });
   const S = run('S');
   run("MF = '2026-11';");
   const pastHtml = ctx.budgetFundingCardHTML();
   assert.equal(pastHtml.includes('bf-status'), false);
+  assert.equal(pastHtml.includes('data-a="sweep"'), false);
+  assert.equal(pastHtml.includes('bf-sweep'), false);
 
   run("MF = '2026-12';");
-  const curHtml = ctx.budgetFundingCardHTML();
-  assert.equal(curHtml.includes('bf-status'), true);
-
-  // Fund operational wallet w2 and run ACT.sweep on Dec 10 (before Dec 31) -> must open confirmation modal
   const w2 = S.wallets.find(w => w.id === 'w2');
   w2.balance = 5000000;
-  const txCountBefore = S.transactions.length;
-  run('ACT.sweep();');
-  assert.equal(S.transactions.length, txCountBefore, 'should wait for confirmation before sweeping mid-month');
-  assert.equal(getEl('ov').hidden, false);
-  assert.ok(getEl('md').innerHTML.includes('21 hari'), 'should display remaining days in current month');
-  run('ACT.yes();');
-  assert.equal(S.transactions.length, txCountBefore + 1);
-  assert.equal(S.transactions.at(-1).isBudgetSweep, true);
+  const curHtml = ctx.budgetFundingCardHTML();
+  assert.equal(curHtml.includes('bf-status'), true);
+  assert.equal(curHtml.includes('data-a="sweep"'), false);
+  assert.equal(curHtml.includes('bf-sweep'), false);
+  assert.equal(run('typeof ACT.sweep'), 'undefined');
+  assert.equal(run('typeof ACT.swPickFrom'), 'undefined');
+  assert.equal(run('typeof ACT.swPickTo'), 'undefined');
+  assert.equal(run('typeof sweepPlan'), 'undefined');
+  assert.equal(run('typeof buildSweepTransferPayload'), 'undefined');
+  assert.equal(run('typeof renderSweepModal'), 'undefined');
+
+  // Legacy historical transfer with isBudgetSweep: true remains readable without error
+  S.transactions.push({
+    id: 'legacy_sw1',
+    date: '2026-12-05',
+    type: 'transfer',
+    walletId: 'w2',
+    toWalletId: 'w1',
+    amount: 100000,
+    title: 'Sweep sisa anggaran bulanan',
+    isBudgetSweep: true
+  });
+  const snap = run("budgetFundingSnapshot('2026-12')");
+  assert.equal(snap.sweptAmount, 100000);
 });
 
 test('A9 & A10: trendCard, REP, and histAnalyticsView use pro-rata comparison and unified calendar days', () => {
@@ -918,4 +932,296 @@ test('PDF report: 30+ categories and 30+ pockets paginate cleanly without clippi
   assert.equal(r.meta.bucketSum, r.meta.totalSaldo);
 });
 
+test('Budget JSON import: valid structured & direct map match by id and nz(name), and template JSON works', () => {
+  const { run } = loadAppContext({ fakeNow: '2026-12-28T10:00:00' });
+  const S = run('S');
+  S.wallets = [{ id: 'w1', name: 'Bank', type: 'Bank', icon: '🏦', balance: 5000000, daily: true }];
+  S.categories = [
+    { id: 'k1', name: 'Makan & Minum', icon: '🍽️', kind: 'expense', type: 'limit', budget: 1500000 },
+    { id: 'k2', name: 'Kuota/Pulsa', icon: '📱', kind: 'expense', type: 'limit', budget: 100000 },
+    { id: 'k3', name: 'Biaya Admin', icon: '🏦', kind: 'expense', type: 'tracking', budget: 0 },
+    { id: 'ik1', name: 'Gaji', icon: '💼', kind: 'income', type: 'tracking', budget: 0 }
+  ];
 
+  const tpl = JSON.parse(run("buildBudgetTemplateJSON('2026-12')"));
+  assert.equal(tpl.month, '2026-12');
+  assert.equal(tpl.budgets.length, 2, 'template must exclude tracking and income categories');
+  assert.deepEqual(tpl.budgets.map(x => x.id), ['k1', 'k2']);
+
+  const structured = JSON.stringify({
+    month: '2027-01',
+    budgets: [
+      { id: 'k1', name: 'Nama Salah', budget: 1800000 },
+      { name: 'kuota pulsa!', budget: '250k' }
+    ]
+  });
+  const res1 = run(`parseBudgetImportJSON(${JSON.stringify(structured)}, '2026-12')`);
+  assert.equal(res1.errors.length, 0);
+  assert.equal(res1.skipped.length, 0);
+  assert.equal(res1.fileMonth, '2027-01');
+  assert.equal(res1.items.length, 2);
+  assert.equal(res1.items[0].id, 'k1');
+  assert.equal(res1.items[0].matchBy, 'id');
+  assert.equal(res1.items[0].nextBudget, 1800000);
+  assert.equal(res1.items[1].id, 'k2');
+  assert.equal(res1.items[1].matchBy, 'name');
+  assert.equal(res1.items[1].nextBudget, 250000);
+
+  const mapRaw = JSON.stringify({ k1: '1.600.000', 'Makan & Minum': 1700000, 'Kuota/Pulsa': 0 });
+  const res2 = run(`parseBudgetImportJSON(${JSON.stringify(mapRaw)}, '2026-12')`);
+  assert.equal(res2.errors.length, 0);
+  assert.equal(res2.items.length, 2);
+  const k1 = res2.items.find(x => x.id === 'k1');
+  const k2 = res2.items.find(x => x.id === 'k2');
+  assert.equal(k1.nextBudget, 1700000, 'duplicate category entry uses last valid value');
+  assert.equal(k2.nextBudget, 0, 'zero budget should be allowed');
+  assert.equal(S.categories.find(c => c.id === 'k1').budget, 1500000, 'preview must not mutate S');
+});
+
+test('Budget JSON import: rejects malformed JSON and prototype pollution keys', () => {
+  const { run } = loadAppContext({ fakeNow: '2026-12-28T10:00:00' });
+
+  const badJson = run("parseBudgetImportJSON('{tidak valid', '2026-12')");
+  assert.equal(badJson.items.length, 0);
+  assert.ok(badJson.errors.length > 0);
+
+  const arrJson = run("parseBudgetImportJSON('[]', '2026-12')");
+  assert.equal(arrJson.items.length, 0);
+  assert.ok(arrJson.errors.length > 0);
+
+  const protoTop = '{"__proto__":{"polluted":true},"k1":1000}';
+  const rProto1 = run(`parseBudgetImportJSON(${JSON.stringify(protoTop)}, '2026-12')`);
+  assert.equal(rProto1.items.length, 0);
+  assert.match(rProto1.errors[0].reason, /tidak aman/i);
+
+  const protoNested = '{"budgets":[{"id":"k1","budget":1000,"constructor":{"prototype":{}}}]}';
+  const rProto2 = run(`parseBudgetImportJSON(${JSON.stringify(protoNested)}, '2026-12')`);
+  assert.equal(rProto2.items.length, 0);
+  assert.match(rProto2.errors[0].reason, /tidak aman/i);
+
+  const protoProp = '{"prototype":{"a":1}}';
+  const rProto3 = run(`parseBudgetImportJSON(${JSON.stringify(protoProp)}, '2026-12')`);
+  assert.equal(rProto3.items.length, 0);
+  assert.match(rProto3.errors[0].reason, /tidak aman/i);
+});
+
+test('Budget JSON import: rejects negative, NaN, and non-numeric values; skips tracking & income', () => {
+  const { run } = loadAppContext({ fakeNow: '2026-12-28T10:00:00' });
+  const S = run('S');
+  S.categories = [
+    { id: 'k1', name: 'Makan', icon: '🍽️', kind: 'expense', type: 'limit', budget: 1000000 },
+    { id: 'k2', name: 'Transport', icon: '🚗', kind: 'expense', type: 'limit', budget: 200000 },
+    { id: 'k3', name: 'Jajan', icon: '🍹', kind: 'expense', type: 'limit', budget: 300000 },
+    { id: 'k4', name: 'Listrik', icon: '💡', kind: 'expense', type: 'limit', budget: 400000 },
+    { id: 'kt', name: 'Biaya Admin', icon: '🏦', kind: 'expense', type: 'tracking', budget: 0 },
+    { id: 'ik1', name: 'Gaji', icon: '💼', kind: 'income', type: 'tracking', budget: 0 }
+  ];
+
+  const payload = JSON.stringify({
+    budgets: [
+      { id: 'k1', budget: -50000 },
+      { id: 'k2', budget: 'abc' },
+      { id: 'k3', budget: 'NaN' },
+      { id: 'k4', budget: '-100k' },
+      { id: 'kt', budget: 50000 },
+      { id: 'ik1', budget: 5000000 },
+      { id: 'tidak_ada', name: '<img src=x onerror=alert(1)>', budget: 100000 }
+    ]
+  });
+  const res = run(`parseBudgetImportJSON(${JSON.stringify(payload)}, '2026-12')`);
+  assert.equal(res.items.length, 0);
+  assert.equal(res.skipped.length, 2);
+  assert.match(res.skipped[0].reason, /catat saja/i);
+  assert.match(res.skipped[1].reason, /pemasukan/i);
+  assert.equal(res.errors.length, 5);
+  assert.equal(S.categories.some(c => c.id === 'tidak_ada'), false, 'must not auto-create unknown category');
+
+  const nanRes = run("parseBudgetImportJSON({ budgets: [{ id: 'k1', budget: Number.NaN }] }, '2026-12')");
+  assert.equal(nanRes.items.length, 0);
+  assert.equal(nanRes.errors.length, 1);
+});
+
+test('Budget JSON import: month mode isolates past archives and global mode freezes historical months', () => {
+  const { run } = loadAppContext({ fakeNow: '2026-12-28T10:00:00' });
+  const S = run('S');
+  S.wallets = [{ id: 'w1', name: 'Bank', type: 'Bank', icon: '🏦', balance: 5000000, daily: true }];
+  S.categories = [
+    { id: 'k1', name: 'Makan', icon: '🍽️', kind: 'expense', type: 'limit', budget: 1000000 }
+  ];
+  S.transactions = [
+    { id: 't1', type: 'expense', title: 'Makan Okt', amount: 800000, date: '2026-10-10', categoryId: 'k1', walletId: 'w1' },
+    { id: 't2', type: 'expense', title: 'Makan Nov', amount: 900000, date: '2026-11-12', categoryId: 'k1', walletId: 'w1' }
+  ];
+
+  // Mode 'month': only c.bm['2026-12'] changes; c.budget and past months untouched
+  const p1 = run("parseBudgetImportJSON('{\"k1\":1500000}', '2026-12')");
+  run(`applyBudgetImport(${JSON.stringify(p1.items)}, '2026-12', 'month')`);
+  assert.equal(S.categories[0].budget, 1000000);
+  assert.equal(S.categories[0].bm['2026-12'], 1500000);
+  assert.equal(run("bud(S.categories[0], '2026-11')"), 1000000);
+  assert.equal(run("bud(S.categories[0], '2026-10')"), 1000000);
+
+  // Mode 'global': freeze 2026-10 and 2026-11 first, then update c.budget and c.bm['2026-12']
+  const p2 = run("parseBudgetImportJSON('{\"k1\":2000000}', '2026-12')");
+  const out = run(`applyBudgetImport(${JSON.stringify(p2.items)}, '2026-12', 'global')`);
+  assert.equal(out.updated, 1);
+  assert.equal(out.frozenMonths, 2);
+  assert.equal(S.categories[0].budget, 2000000);
+  assert.equal(S.categories[0].bm['2026-12'], 2000000);
+  assert.equal(S.categories[0].bm['2026-10'], 1000000);
+  assert.equal(S.categories[0].bm['2026-11'], 1000000);
+  assert.equal(run("bud(S.categories[0], '2026-11')"), 1000000);
+  assert.equal(run("bud(S.categories[0], '2027-01')"), 2000000);
+});
+
+test('Budget JSON import: preview computes over_allocated accurately and modal stays safe (no select/table, escaped XSS)', () => {
+  const { getEl, run } = loadAppContext({ fakeNow: '2026-12-28T10:00:00' });
+  const S = run('S');
+  S.wallets = [{ id: 'w1', name: 'Bank', type: 'Bank', icon: '🏦', balance: 1000000, daily: true }];
+  S.categories = [
+    { id: 'k1', name: 'Makan', icon: '🍽️', kind: 'expense', type: 'limit', budget: 500000 },
+    { id: 'k2', name: 'Transport', icon: '🚗', kind: 'expense', type: 'limit', budget: 200000 }
+  ];
+  S.transactions = [
+    { id: 't1', type: 'expense', title: 'Sarapan', amount: 100000, date: '2026-12-05', categoryId: 'k1', walletId: 'w1' }
+  ];
+
+  // Current remaining = (500k - 100k) + 200k = 600k <= 1M (surplus)
+  // Next remaining = (900k - 100k) + 400k = 1.2M > 1M => over_allocated (-200k)
+  const raw = JSON.stringify({
+    budgets: [
+      { id: 'k1', budget: 900000 },
+      { id: 'k2', budget: 400000 },
+      { id: 'ghost', name: '<script>alert(1)</script>', budget: 100000 }
+    ]
+  });
+  const res = run(`parseBudgetImportJSON(${JSON.stringify(raw)}, '2026-12')`);
+  assert.equal(res.summary.currentTotal, 700000);
+  assert.equal(res.summary.nextTotal, 1300000);
+  assert.equal(res.summary.operationalBalance, 1000000);
+  assert.equal(res.summary.remainingBudget, 1200000);
+  assert.equal(res.summary.unallocatedFunds, -200000);
+  assert.equal(res.summary.status, 'over_allocated');
+  assert.equal(res.summary.isOverAllocated, true);
+  assert.equal(S.categories[0].budget, 500000, 'S must remain unchanged during preview');
+
+  // Render modal directly with BJ empty -> Terapkan Impor disabled, no <select>, no <table>
+  run("MF = '2026-12'; ACT.ab();");
+  const htmlEmpty = getEl('md').innerHTML;
+  assert.equal(/<select\b/i.test(htmlEmpty), false, 'modal must not contain <select>');
+  assert.equal(/<table\b/i.test(htmlEmpty), false, 'modal must not contain <table>');
+  assert.match(htmlEmpty, /data-a="apBudJson"[^>]*disabled/);
+
+  // Inject preview with malicious error label -> must be escaped
+  run(`BJ = Object.assign(${JSON.stringify(res)}, { mode: 'month', rawText: ${JSON.stringify(raw)}, targetYm: '2026-12', source: 'paste' }); renderAbModal('2026-12');`);
+  const htmlPrev = getEl('md').innerHTML;
+  assert.equal(htmlPrev.includes('<script>alert(1)</script>'), false, 'JSON error label must be escaped');
+  assert.equal(htmlPrev.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), true);
+  assert.match(htmlPrev, /Over-allocated/i);
+  assert.equal(/data-a="apBudJson"[^>]*disabled/.test(htmlPrev), false, 'apply button must enable when valid items exist');
+
+  // Apply import via ACT.apBudJson -> updates S, clears BJ, updates budgetFundingCardHTML to over_allocated
+  run('ACT.apBudJson();');
+  assert.equal(run('BJ'), null);
+  assert.equal(S.categories[0].bm['2026-12'], 900000);
+  assert.equal(S.categories[1].bm['2026-12'], 400000);
+  const bfHtml = run('budgetFundingCardHTML()');
+  assert.match(bfHtml, /over_allocated/);
+});
+
+test('safe() subtracts spending pocket coverage so pocket expenses never inflate weekly limit (full & partial overflow)', () => {
+  // 2026-12-09 (Wed): week Mon Dec 7 - Sun Dec 13 (7 days), daysFromWeekStart = 25, weekDaysLeft = 5
+  const { run } = loadAppContext({ fakeNow: '2026-12-09T10:00:00' });
+  const S = run('S');
+  S.wallets = [{ id: 'w1', name: 'Bank', type: 'Bank', icon: '🏦', balance: 2500000, daily: true }];
+  S.pockets = [{ id: 'p1', walletId: 'w1', name: 'Jajan Mingguan', icon: '🍜', type: 'spending', balance: 300000 }];
+  S.categories = [{ id: 'k1', name: 'Makan & Minum', icon: '🍽️', kind: 'expense', type: 'limit', budget: 1000000, daily: true }];
+  S.schedules = [];
+  S.transactions = [];
+
+  // Baseline: mainBal = 2.500.000 - 300.000 = 2.200.000
+  const base = run('safe()');
+  assert.equal(base.bal, 2200000);
+  assert.equal(base.pool, 2200000);
+  assert.equal(base.weekSpent, 0);
+
+  // Full coverage from spending pocket (100k <= 300k): pocketAmt = 100k, mainBal unchanged
+  run("addTx({ id: 'tx1', type: 'expense', title: 'Makan', amount: 100000, date: '2026-12-09', categoryId: 'k1', walletId: 'w1', pocketId: 'p1' })");
+  assert.equal(S.transactions[0].pocketAmt, 100000);
+  const afterFull = run('safe()');
+  assert.equal(afterFull.bal, 2200000);
+  assert.equal(afterFull.weekSpent, 0);
+  assert.equal(afterFull.todaySpent, 0);
+  assert.equal(afterFull.pool, base.pool);
+  assert.equal(afterFull.weekLimit, base.weekLimit);
+  assert.equal(afterFull.dailyAllow, base.dailyAllow);
+
+  // Partial overflow from spending pocket (250k > remaining 200k): pocketAmt = 200k, 50k spills to mainBal
+  run("addTx({ id: 'tx2', type: 'expense', title: 'Traktir', amount: 250000, date: '2026-12-09', categoryId: 'k1', walletId: 'w1', pocketId: 'p1' })");
+  assert.equal(S.transactions[1].pocketAmt, 200000);
+  assert.equal(S.pockets[0].balance, 0);
+  const afterOverflow = run('safe()');
+  assert.equal(afterOverflow.bal, 2150000);
+  assert.equal(afterOverflow.weekSpent, 50000);
+  assert.equal(afterOverflow.todaySpent, 50000);
+  assert.equal(afterOverflow.pool, base.pool, 'pool must remain invariant (no inflation from spending pocket)');
+  assert.equal(afterOverflow.weekLimit, base.weekLimit);
+  assert.equal(afterOverflow.dailyAllow, base.dailyAllow - Math.round(50000 / 5));
+
+  // Non-daily expense covered by spending pocket must not inflate nd either
+  S.categories.push({ id: 'k2', name: 'Hobi', icon: '🎮', kind: 'expense', type: 'limit', budget: 500000, daily: false });
+  S.pockets.push({ id: 'p2', walletId: 'w1', name: 'Dana Hobi', icon: '🎮', type: 'spending', balance: 150000 });
+  run("addTx({ id: 'tx3', type: 'expense', title: 'Game', amount: 150000, date: '2026-12-09', categoryId: 'k2', walletId: 'w1', pocketId: 'p2' })");
+  const afterNd = run('safe()');
+  assert.equal(afterNd.nd, 0);
+});
+
+test('catRow shows Mingguan/Non-mingguan badge, syncTxDaily matches wording, and unknown categories default to non-mingguan', () => {
+  const { getEl, run } = loadAppContext({ fakeNow: '2026-12-10T10:00:00' });
+  const S = run('S');
+
+  // All 6 DAILY_DEF seed categories remain true without explicit c.daily
+  const dailySeeds = ['Makan & Minum', 'Jajan', 'Ngedate/ngafe', 'Dapur/Groceries', 'BENSIN', 'Parkir'];
+  S.categories = dailySeeds.map((name, i) => ({
+    id: `sd${i}`, name, icon: '🍽️', kind: 'expense', type: 'limit', budget: 300000
+  }));
+  S.categories.push(
+    { id: 'c_custom', name: 'Koleksi Figur', icon: '🧸', kind: 'expense', type: 'limit', budget: 200000 },
+    { id: 'c_renamed', name: 'Uang Makan Kantor', icon: '🍱', kind: 'expense', type: 'limit', budget: 400000 },
+    { id: 'c_explicit', name: 'Kopi Spesial', icon: '☕', kind: 'expense', type: 'limit', budget: 150000, daily: true }
+  );
+
+  for (let i = 0; i < dailySeeds.length; i++) {
+    assert.equal(run(`isDaily({ categoryId: 'sd${i}' })`), true, `${dailySeeds[i]} must default to true`);
+  }
+  assert.equal(run("isDaily({ categoryId: 'c_custom' })"), false, 'unknown/custom category must default to false');
+  assert.equal(run("isDaily({ categoryId: 'c_renamed' })"), false, 'renamed category without c.daily must default to false');
+  assert.equal(run("isDaily({ categoryId: 'c_explicit' })"), true, 'explicit c.daily: true must be honored');
+
+  // catRow renders Mingguan / Non-mingguan badge inside .fold-head (before .fold-body)
+  const dailyRow = run("catRow(S.categories.find(c => c.id === 'sd0'), [], 'Bulan ini')");
+  const customRow = run("catRow(S.categories.find(c => c.id === 'c_custom'), [], 'Bulan ini')");
+  const dailyHead = dailyRow.split('fold-body')[0];
+  const customHead = customRow.split('fold-body')[0];
+  assert.match(dailyHead, />Mingguan<\/span>/);
+  assert.match(customHead, />Non-mingguan<\/span>/);
+
+  // syncTxDaily uses "batas mingguan" wording
+  const mf = getEl('mf');
+  mf.elements.categoryId.value = 'sd0';
+  run("syncTxDaily(document.getElementById('mf'), true)");
+  assert.equal(getEl('dlHint').textContent, 'Bawaan kategori: Masuk batas mingguan');
+  assert.equal(mf.elements.dailyOn.checked, true);
+
+  mf.elements.categoryId.value = 'c_custom';
+  run("syncTxDaily(document.getElementById('mf'), true)");
+  assert.equal(getEl('dlHint').textContent, 'Bawaan kategori: Tidak masuk batas mingguan');
+  assert.equal(mf.elements.dailyOn.checked, false);
+
+  // FORMS.cat leaves daily checkbox unchecked by default
+  run('FORMS.cat()');
+  const catFormHtml = getEl('md').innerHTML;
+  assert.match(catFormHtml, /name="daily"/);
+  assert.equal(/name="daily"[^>]*checked/i.test(catFormHtml), false, 'FORMS.cat daily checkbox must be unchecked by default');
+  assert.match(catFormHtml, /default non-mingguan/i);
+});
